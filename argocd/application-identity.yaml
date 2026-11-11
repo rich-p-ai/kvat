@@ -1,0 +1,20 @@
+# Manual sync. The LDAP connector is also spec.enabled=false until break-glass
+# login works. Do not turn on automated sync for this Application first.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kvat-nkp-identity
+  namespace: argocd
+spec:
+  project: kvat-nkp
+  source:
+    repoURL: REPLACE_ME
+    targetRevision: main
+    path: bases/identity
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kommander
+  syncPolicy:
+    syncOptions:
+      - ApplyOutOfSyncOnly=true
+      - CreateNamespace=false

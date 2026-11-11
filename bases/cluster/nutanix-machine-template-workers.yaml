@@ -1,0 +1,22 @@
+# No GPUs. See the control-plane machine template for the hardware note.
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+kind: NutanixMachineTemplate
+metadata:
+  name: nkp-workers
+  namespace: kvat
+spec:
+  template:
+    spec:
+      vcpuSockets: REPLACE_ME
+      vcpusPerSocket: REPLACE_ME
+      memorySize: REPLACE_ME
+      systemDiskSize: REPLACE_ME
+      image:
+        type: name
+        name: REPLACE_ME
+      cluster:
+        type: name
+        name: ComputePLT
+      subnet:
+        - type: name
+          name: REPLACE_ME

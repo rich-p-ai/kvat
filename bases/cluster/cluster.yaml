@@ -1,0 +1,40 @@
+# Workload-cluster skeleton for Nutanix Kubernetes Platform.
+# NKP 2.19.1's CLI output is the authority for kubeadm files, pre-kubeadm
+# commands, and addons. Diff this object against that output before the first
+# sync and keep the result under Kustomize. Do not add a HelmRelease.
+apiVersion: cluster.x-k8s.io/v1beta1
+kind: Cluster
+metadata:
+  name: nkp
+  namespace: kvat
+  labels:
+    konvoy.d2iq.io/provider: nutanix
+    kvat.foodcity.com/platform: nkp
+  annotations:
+    kvat.foodcity.com/nkp-target-release: "2.19.1"
+    kvat.foodcity.com/bootstrap: standalone-break-glass-then-ldap
+    # Recorded here because they are NKP CLI inputs, not fields on this object.
+    # They are not wired to a controller.
+    kvat.foodcity.com/csi-storage-container: REPLACE_ME
+    kvat.foodcity.com/service-load-balancer-ip-range: REPLACE_ME
+    kvat.foodcity.com/control-plane-external-endpoint: REPLACE_ME
+spec:
+  clusterNetwork:
+    pods:
+      cidrBlocks:
+        - REPLACE_ME
+    services:
+      cidrBlocks:
+        - REPLACE_ME
+  controlPlaneEndpoint:
+    host: REPLACE_ME
+    port: 6443
+  controlPlaneRef:
+    apiVersion: controlplane.cluster.x-k8s.io/v1beta1
+    kind: KubeadmControlPlane
+    name: nkp-control-plane
+  infrastructureRef:
+    apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+    kind: NutanixCluster
+    name: nkp
+    namespace: kvat

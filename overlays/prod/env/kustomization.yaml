@@ -1,0 +1,142 @@
+# Per-environment fill-in sheet for prod. Every value below is still a placeholder.
+# Kustomize nameSuffix turns the base name nkp into nkp-prod.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+namespace: kvat-prod
+nameSuffix: -prod
+configurations:
+  - kustomizeconfig.yaml
+replacements:
+  - source:
+      kind: Cluster
+      name: nkp
+      fieldPath: metadata.name
+    targets:
+      - select:
+          kind: MachineDeployment
+          name: nkp-workers
+        fieldPaths:
+          - spec.selector.matchLabels.[cluster.x-k8s.io/cluster-name]
+          - spec.template.metadata.labels.[cluster.x-k8s.io/cluster-name]
+patches:
+  - target:
+      kind: Namespace
+      name: kvat
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: kvat-prod
+  - target:
+      group: cluster.x-k8s.io
+      version: v1beta1
+      kind: Cluster
+      name: nkp
+    patch: |-
+      - op: replace
+        path: /spec/controlPlaneEndpoint/host
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/clusterNetwork/pods/cidrBlocks/0
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/clusterNetwork/services/cidrBlocks/0
+        value: REPLACE_ME
+      - op: replace
+        path: /metadata/annotations/kvat.foodcity.com~1csi-storage-container
+        value: REPLACE_ME
+      - op: replace
+        path: /metadata/annotations/kvat.foodcity.com~1service-load-balancer-ip-range
+        value: REPLACE_ME
+      - op: replace
+        path: /metadata/annotations/kvat.foodcity.com~1control-plane-external-endpoint
+        value: REPLACE_ME
+  - target:
+      group: infrastructure.cluster.x-k8s.io
+      version: v1beta1
+      kind: NutanixCluster
+      name: nkp
+    patch: |-
+      - op: replace
+        path: /spec/controlPlaneEndpoint/host
+        value: REPLACE_ME
+  - target:
+      group: infrastructure.cluster.x-k8s.io
+      version: v1beta1
+      kind: NutanixMachineTemplate
+      name: nkp-control-plane
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/image/name
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/template/spec/subnet/0/name
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/template/spec/vcpuSockets
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/template/spec/vcpusPerSocket
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/template/spec/memorySize
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/template/spec/systemDiskSize
+        value: REPLACE_ME
+  - target:
+      group: infrastructure.cluster.x-k8s.io
+      version: v1beta1
+      kind: NutanixMachineTemplate
+      name: nkp-workers
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/image/name
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/template/spec/subnet/0/name
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/template/spec/vcpuSockets
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/template/spec/vcpusPerSocket
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/template/spec/memorySize
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/template/spec/systemDiskSize
+        value: REPLACE_ME
+  - target:
+      group: controlplane.cluster.x-k8s.io
+      version: v1beta1
+      kind: KubeadmControlPlane
+      name: nkp-control-plane
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/version
+        value: REPLACE_ME
+  - target:
+      group: cluster.x-k8s.io
+      version: v1beta1
+      kind: MachineDeployment
+      name: nkp-workers
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: REPLACE_ME
+      - op: replace
+        path: /spec/template/spec/version
+        value: REPLACE_ME
+  - target:
+      group: clusters.nkp.nutanix.com
+      version: v1alpha1
+      kind: NKPCluster
+      name: nkp
+    patch: |-
+      - op: replace
+        path: /spec/kommanderCluster/spec/kubeconfigRef/name
+        value: nkp-prod-kubeconfig

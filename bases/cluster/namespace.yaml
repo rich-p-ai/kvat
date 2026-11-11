@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kvat
+  labels:
+    kvat.foodcity.com/purpose: nkp-workload

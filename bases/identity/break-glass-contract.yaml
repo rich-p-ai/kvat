@@ -1,0 +1,15 @@
+# Documents the local admin. Does not contain the password.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: break-glass-admin-contract
+  namespace: kommander
+data:
+  sequence: |
+    Build each cluster standalone with the NKP local static admin first.
+    Confirm that account can log in.
+    Only then set the Food City LDAP connector spec.enabled to true and sync bases/identity.
+    Keep the static admin after LDAP is attached. It is the break-glass path.
+    NKP does not provide a supported way to rotate that password. Do not commit it.
+  secretName: REPLACE_ME
+  username: REPLACE_ME

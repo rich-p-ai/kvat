@@ -1,0 +1,31 @@
+# Allows the management cluster namespaces this repo renders.
+# Workload-cluster API servers are not listed yet. Add one when an ingress
+# certificate Application is actually pointed at a real server.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: kvat-nkp
+  namespace: argocd
+spec:
+  description: KVAT Food City NKP. Git is the source of truth. Kustomize only.
+  sourceRepos:
+    - REPLACE_ME
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+    - server: https://kubernetes.default.svc
+      namespace: kommander
+    - server: https://kubernetes.default.svc
+      namespace: external-secrets
+    - server: https://kubernetes.default.svc
+      namespace: kvat-dev
+    - server: https://kubernetes.default.svc
+      namespace: kvat-test
+    - server: https://kubernetes.default.svc
+      namespace: kvat-prod
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

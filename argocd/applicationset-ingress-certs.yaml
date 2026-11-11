@@ -1,0 +1,35 @@
+# Do not sync until the workload cluster exists and ingress is installed.
+# destination.server is REPLACE_ME. The AppProject does not allow that server
+# yet, which keeps a premature sync from targeting a real cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kvat-nkp-ingress-certs
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+          - env: test
+          - env: prod
+  template:
+    metadata:
+      name: "nkp-{{env}}-ingress-certs"
+      labels:
+        kvat.foodcity.com/environment: "{{env}}"
+        kvat.foodcity.com/component: ingress-certs
+        kvat.foodcity.com/rollout: after-ingress
+    spec:
+      project: kvat-nkp
+      source:
+        repoURL: REPLACE_ME
+        targetRevision: main
+        path: "overlays/{{env}}/ingress"
+      destination:
+        server: REPLACE_ME
+        namespace: REPLACE_ME
+      syncPolicy:
+        syncOptions:
+          - ApplyOutOfSyncOnly=true
+          - CreateNamespace=false

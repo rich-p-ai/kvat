@@ -1,0 +1,21 @@
+# Attaches the CAPI cluster to NKP/Kommander.
+# The field set follows the NKP 2.19 attach example. Confirm the CRD
+# (clusters.nkp.nutanix.com/v1alpha1) on the management cluster before sync.
+# The workspace namespace may differ from the CAPI namespace; both are the
+# workload namespace until that is confirmed.
+apiVersion: clusters.nkp.nutanix.com/v1alpha1
+kind: NKPCluster
+metadata:
+  name: nkp
+  namespace: kvat
+spec:
+  capiClusterRef:
+    name: nkp
+    namespace: kvat
+  kommanderCluster:
+    spec:
+      kubeconfigRef:
+        name: nkp-kubeconfig
+      clusterRef:
+        capiCluster:
+          name: nkp

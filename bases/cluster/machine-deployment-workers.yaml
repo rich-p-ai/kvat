@@ -1,0 +1,27 @@
+apiVersion: cluster.x-k8s.io/v1beta1
+kind: MachineDeployment
+metadata:
+  name: nkp-workers
+  namespace: kvat
+spec:
+  clusterName: nkp
+  replicas: REPLACE_ME
+  selector:
+    matchLabels:
+      cluster.x-k8s.io/cluster-name: nkp
+  template:
+    metadata:
+      labels:
+        cluster.x-k8s.io/cluster-name: nkp
+    spec:
+      clusterName: nkp
+      version: REPLACE_ME
+      bootstrap:
+        configRef:
+          apiVersion: bootstrap.cluster.x-k8s.io/v1beta1
+          kind: KubeadmConfigTemplate
+          name: nkp-workers
+      infrastructureRef:
+        apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+        kind: NutanixMachineTemplate
+        name: nkp-workers

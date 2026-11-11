@@ -1,0 +1,24 @@
+# Engagement note: Prism Element ComputePLT is 5x NX-8170-G10 with no GPUs.
+# The host count is not a Kubernetes replica count. Do not add a gpus list.
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+kind: NutanixMachineTemplate
+metadata:
+  name: nkp-control-plane
+  namespace: kvat
+spec:
+  template:
+    spec:
+      vcpuSockets: REPLACE_ME
+      vcpusPerSocket: REPLACE_ME
+      memorySize: REPLACE_ME
+      systemDiskSize: REPLACE_ME
+      image:
+        type: name
+        name: REPLACE_ME
+      cluster:
+        type: name
+        name: ComputePLT
+      # JSON field name is "subnet" (a list). Boot type (UEFI vs legacy) is unset.
+      subnet:
+        - type: name
+          name: REPLACE_ME
