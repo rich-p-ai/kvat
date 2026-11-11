@@ -64,11 +64,18 @@ No Secret values are committed. Delinea ids are references:
 | Kubernetes secret | Namespace | Delinea id | Used by |
 |---|---|---|---|
 | `ldap-bind-secret` | `kommander` | 9138 | Dex bind password, key `password` |
-| `ldap-ca` | `kommander` | 9139 and 9140 | Dex LDAPS CA bundle |
+| `ldap-ca` | `kommander` | 9139 and 9140 | Dex LDAPS root CA. Food City PKI, not Quantum. |
 | `prism-credentials-sup-k8s-dkc01`, `prism-credentials-sup-k8s-tkc01`, `prism-credentials-sup-k8s-pkc01` | `kvat-dev`, `kvat-test`, `kvat-prod` | `REPLACE_ME` | NutanixCluster Prism Central credentials |
 | `delinea-eso-bootstrap` | `external-secrets` | `REPLACE_ME` | ClusterSecretStore password only, key `password`, created out of band |
 
 9138 is the LDAP bind account. It is not the Prism credential.
+
+`ExternalSecret` `ldap-ca` in namespace `kommander` pulls Delinea secrets 9139 and 9140 through `ClusterSecretStore` `delinea` and writes both PEMs into Secret `ldap-ca`, key `ca.crt`. `Connector` `foodcity-ldap` points `spec.ldap.rootCASecretRef.name` at that Secret. The connector stays `spec.enabled: false`. Nathaniel Hale's email on 2026-11-10 gave only the vault links, with no PEM text:
+
+- https://foodcity.delinea.app/view/vault/secrets/9139/general
+- https://foodcity.delinea.app/view/vault/secrets/9140/general
+
+Those are the PKI certificates Food City uses for LDAPS. The Delinea property name on each secret is `REPLACE_ME`. The links are the UI paths, so `ClusterSecretStore` `serverURL` is still `REPLACE_ME`.
 
 `ClusterSecretStore` `delinea` authenticates as `ven_richard.sawyers` (`spec.provider.secretserver.username.value`). That is a temporary personal account. Replace it with a Food City Delinea service account. The request went to Nathaniel Hale and Chris Plemmons on 2026-11-11. The password is not in git. It stays in Secret `delinea-eso-bootstrap` in namespace `external-secrets`, key `password`.
 
@@ -122,9 +129,9 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | LDAP bind DN | `REPLACE_ME` |
 | LDAP user search base DN | `REPLACE_ME`. Users sit under `OU=Information Services`; the full DN was not provided |
 | LDAP group search base DN | `OU=SECURITY_GRP,OU=Groups,OU=Accounts,OU=Accounts,DC=foodcity,DC=com` |
-| Delinea property names for secrets 9138, 9139, 9140 | `REPLACE_ME` |
-| Dex CA key inside `ldap-ca` | `ca.crt`, confirm |
-| Delinea server URL | `REPLACE_ME` |
+| Delinea property names for secrets 9138, 9139, 9140 | `REPLACE_ME`. 9139 and 9140 are the Food City LDAPS PKI certs. The property that holds the PEM was not in the 2026-11-10 email. |
+| Dex CA key inside `ldap-ca` | `ca.crt`, confirm. The connector references the Secret by name only. |
+| Delinea server URL | `REPLACE_ME`. The vault UI host in the CA links is `foodcity.delinea.app`. |
 | Delinea ESO bootstrap password | Secret `delinea-eso-bootstrap` key `password`, created out of band. Username is `ven_richard.sawyers`. Secret id is still `REPLACE_ME`. |
 | Delinea operator versus External Secrets | operator under evaluation |
 | Break-glass secret name and username | `breakglass` / `breakglass` |
