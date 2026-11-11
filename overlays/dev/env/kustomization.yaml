@@ -1,8 +1,7 @@
 # Per-environment fill-in sheet for dev. Running cluster sup-k8s-dkc01.
-# nameSuffix keeps machine, secret, and kubeconfig object names on -dev and
-# gives nameReference a unique suffix when all three overlays render together.
-# A suffix cannot turn the base name nkp into sup-k8s-dkc01, so the generator
-# below replaces the Cluster, NutanixCluster, and NKPCluster names after that.
+# nameSuffix gives nameReference a unique suffix when all three overlays
+# render together. Replacements then set cluster, machine, credential, and
+# kubeconfig names to sup-k8s-dkc01. The namespace stays kvat-dev.
 # The ConfigMap is local-config and is not rendered.
 # Network source: Test-DevCluster.ps1 (API 10.150.120.10, VLAN 520, subnet k8s-dev).
 apiVersion: kustomize.config.k8s.io/v1alpha1
@@ -16,6 +15,9 @@ configMapGenerator:
     literals:
       - name=sup-k8s-dkc01
       - namespace=kvat-dev
+      - controlPlane=sup-k8s-dkc01-control-plane
+      - workers=sup-k8s-dkc01-workers
+      - prismCredentials=prism-credentials-sup-k8s-dkc01
     options:
       disableNameSuffixHash: true
       annotations:
@@ -76,6 +78,65 @@ replacements:
         fieldPaths:
           - spec.selector.matchLabels.[cluster.x-k8s.io/cluster-name]
           - spec.template.metadata.labels.[cluster.x-k8s.io/cluster-name]
+  - source:
+      kind: ConfigMap
+      name: cluster-name-dev
+      fieldPath: data.controlPlane
+    targets:
+      - select:
+          kind: KubeadmControlPlane
+          name: nkp-control-plane
+        fieldPaths:
+          - metadata.name
+          - spec.machineTemplate.infrastructureRef.name
+      - select:
+          kind: NutanixMachineTemplate
+          name: nkp-control-plane
+        fieldPaths:
+          - metadata.name
+      - select:
+          kind: Cluster
+          name: nkp
+        fieldPaths:
+          - spec.controlPlaneRef.name
+  - source:
+      kind: ConfigMap
+      name: cluster-name-dev
+      fieldPath: data.workers
+    targets:
+      - select:
+          kind: MachineDeployment
+          name: nkp-workers
+        fieldPaths:
+          - metadata.name
+          - spec.template.spec.bootstrap.configRef.name
+          - spec.template.spec.infrastructureRef.name
+      - select:
+          kind: NutanixMachineTemplate
+          name: nkp-workers
+        fieldPaths:
+          - metadata.name
+      - select:
+          kind: KubeadmConfigTemplate
+          name: nkp-workers
+        fieldPaths:
+          - metadata.name
+  - source:
+      kind: ConfigMap
+      name: cluster-name-dev
+      fieldPath: data.prismCredentials
+    targets:
+      - select:
+          kind: ExternalSecret
+          name: prism-credentials
+        fieldPaths:
+          - metadata.name
+          - spec.target.name
+      - select:
+          kind: NutanixCluster
+          name: nkp
+        fieldPaths:
+          - spec.prismCentral.credentialRef.name
 patches:
   - target:
       kind: Namespace
@@ -197,4 +258,4 @@ patches:
     patch: |-
       - op: replace
         path: /spec/kommanderCluster/spec/kubeconfigRef/name
-        value: nkp-dev-kubeconfig
+        value: sup-k8s-dkc01-kubeconfig

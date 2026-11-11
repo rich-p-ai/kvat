@@ -23,15 +23,15 @@ overlays/{dev,test,prod}/          # one workload cluster each
   ingress/                         # certificate for that env, synced only after ingress
 ```
 
-Each overlay builds `bases/cluster` and applies `overlays/<env>/env`, a Kustomize component. The component renames the namespace to `kvat-<env>`. Kustomize does not rename Namespace objects on its own, so the component sets the namespace name explicitly. `nameSuffix` still turns `nkp-control-plane` into `nkp-control-plane-<env>` and keeps `kustomizeconfig.yaml` name references aligned, including when `overlays/` renders all three environments together. A suffix cannot turn the base name `nkp` into `sup-k8s-dkc01`, so each component then replaces the Cluster, NutanixCluster, and NKPCluster names from a local ConfigMap that is not rendered. The copy under each `overlays/<env>/env/` has to stay identical to `bases/cluster/kustomizeconfig.yaml`, because Kustomize only loads configuration files from inside the overlay.
+Each overlay builds `bases/cluster` and applies `overlays/<env>/env`, a Kustomize component. The component renames the namespace to `kvat-<env>`. Kustomize does not rename Namespace objects on its own, so the component sets the namespace name explicitly. `nameSuffix` keeps `kustomizeconfig.yaml` name references aligned when `overlays/` renders all three environments together. Replacements then set the Cluster, machines, Prism credential, and kubeconfig names from the running cluster name. The copy under each `overlays/<env>/env/` has to stay identical to `bases/cluster/kustomizeconfig.yaml`, because Kustomize only loads configuration files from inside the overlay.
 
-Machine templates, the worker MachineDeployment, the Prism ExternalSecret, and the kubeconfig Secret name still use the environment suffix. The running clusters did not record those object names. The jump-host kubeconfig file is `<cluster>.conf` under `/home/administrator/clusters/`.
+The jump-host kubeconfig file is `<cluster>.conf` under `/home/administrator/clusters/`. The in-cluster Secret name in git is `<cluster>-kubeconfig`.
 
-| Environment | Namespace | Cluster | Kubeconfig secret name in git | Jump-host kubeconfig file |
-|---|---|---|---|---|
-| dev | `kvat-dev` | `sup-k8s-dkc01` | `nkp-dev-kubeconfig` | `/home/administrator/clusters/sup-k8s-dkc01.conf` |
-| test | `kvat-test` | `sup-k8s-tkc01` | `nkp-test-kubeconfig` | `/home/administrator/clusters/sup-k8s-tkc01.conf` |
-| prod | `kvat-prod` | `sup-k8s-pkc01` | `nkp-prod-kubeconfig` | `/home/administrator/clusters/sup-k8s-pkc01.conf` |
+| Environment | Namespace | Cluster | Control plane and workers | Prism credential | Kubeconfig secret | Ingress certificate |
+|---|---|---|---|---|---|---|
+| dev | `kvat-dev` | `sup-k8s-dkc01` | `sup-k8s-dkc01-control-plane`, `sup-k8s-dkc01-workers` | `prism-credentials-sup-k8s-dkc01` | `sup-k8s-dkc01-kubeconfig` | `sup-k8s-dkc01-ingress` |
+| test | `kvat-test` | `sup-k8s-tkc01` | `sup-k8s-tkc01-control-plane`, `sup-k8s-tkc01-workers` | `prism-credentials-sup-k8s-tkc01` | `sup-k8s-tkc01-kubeconfig` | `sup-k8s-tkc01-ingress` |
+| prod | `kvat-prod` | `sup-k8s-pkc01` | `sup-k8s-pkc01-control-plane`, `sup-k8s-pkc01-workers` | `prism-credentials-sup-k8s-pkc01` | `sup-k8s-pkc01-kubeconfig` | `sup-k8s-pkc01-ingress` |
 
 The CAPI objects are a skeleton (Cluster, NutanixCluster, KubeadmControlPlane, NutanixMachineTemplate, KubeadmConfigTemplate, MachineDeployment, NKPCluster) filled with the values the build scripts recorded. Before the first sync, diff that skeleton against the YAML produced by the NKP CLI for these clusters, and keep the result under these overlays. The CLI flag that prints the YAML is version-specific and was not confirmed. The build scripts call `nkp create cluster nutanix --self-managed`.
 
@@ -65,7 +65,7 @@ No Secret values are committed. Delinea ids are references:
 |---|---|---|---|
 | `ldap-bind-secret` | `kommander` | 9138 | Dex bind password, key `password` |
 | `ldap-ca` | `kommander` | 9139 and 9140 | Dex LDAPS CA bundle |
-| `prism-credentials-<env>` | `kvat-<env>` | `REPLACE_ME` | NutanixCluster Prism Central credentials |
+| `prism-credentials-sup-k8s-dkc01`, `prism-credentials-sup-k8s-tkc01`, `prism-credentials-sup-k8s-pkc01` | `kvat-dev`, `kvat-test`, `kvat-prod` | `REPLACE_ME` | NutanixCluster Prism Central credentials |
 | `delinea-eso-bootstrap` | `external-secrets` | `REPLACE_ME` | ClusterSecretStore password only, key `password`, created out of band |
 
 9138 is the LDAP bind account. It is not the Prism credential.
@@ -129,7 +129,7 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | Delinea operator versus External Secrets | operator under evaluation |
 | Break-glass secret name and username | `breakglass` / `breakglass` |
 | NKPCluster CRD, including workspace namespace | confirm on 2.19.1; today it shares `kvat-<env>` |
-| Kubeconfig secret | git still says `nkp-<env>-kubeconfig`. Jump-host file is `/home/administrator/clusters/<cluster>.conf`. The Secret NKP created inside the cluster was not recorded. |
+| Kubeconfig secret | git says `<cluster>-kubeconfig`. Jump-host file is `/home/administrator/clusters/<cluster>.conf`. The Secret NKP created inside the cluster was not recorded. |
 | Ingress namespace, address, issuer | `kommander`, MetalLB `.11`, ClusterIssuer `kommander-ca` |
 | Ingress Application destination API server | each cluster API on port 6443, allowed by the AppProject |
 | AD attributes (`sAMAccountName`, `userPrincipalName`, `member`) | NKP's documented AD pattern; confirm with Food City. Nested groups are not configured |
