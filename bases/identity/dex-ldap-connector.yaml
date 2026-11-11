@@ -28,11 +28,16 @@ spec:
     startTLS: false
     rootCASecretRef:
       name: ldap-ca
-    bindDN: REPLACE_ME
+    # Derived from the AD path Nathaniel Hale sent on 2026-11-11 for the
+    # read-only account in Delinea secret 9138:
+    #   foodcity.com/Accounts/Service Accounts/LDAP/NKP_LDAP
+    # That path is not a DN. The inferred DN is below and needs Nathaniel's
+    # confirmation before the connector is enabled.
+    bindDN: CN=NKP_LDAP,OU=LDAP,OU=Service Accounts,OU=Accounts,DC=foodcity,DC=com
     bindSecretRef:
       name: ldap-bind-secret
     userSearch:
-      # From Nathaniel Hale, 2026-11-10.
+      # From Nathaniel Hale, 2026-11-10, and confirmed in his 2026-11-11 reply.
       baseDN: OU=Information Services,OU=Corporate Accounts,OU=Accounts,DC=foodcity,DC=com
       filter: "(objectClass=person)"
       username: sAMAccountName
@@ -40,10 +45,10 @@ spec:
       emailAttr: userPrincipalName
       nameAttr: cn
     groupSearch:
-      # TODO: confirm this DN. The value from the engagement repeats OU=Accounts
-      # and is likely a typo:
-      # OU=SECURITY_GRP,OU=Groups,OU=Accounts,OU=Accounts,DC=foodcity,DC=com
-      baseDN: OU=SECURITY_GRP,OU=Groups,OU=Accounts,OU=Accounts,DC=foodcity,DC=com
+      # Nathaniel Hale's 2026-11-11 reply labeled "the corrected info" and
+      # gave this group base DN, dropping the extra OU=Accounts from the
+      # 2026-11-10 value.
+      baseDN: OU=SECURITY_GRP,OU=Groups,OU=Accounts,DC=foodcity,DC=com
       filter: "(objectClass=group)"
       nameAttr: cn
       userMatchers:

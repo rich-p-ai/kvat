@@ -1,9 +1,17 @@
 # Documents the local admin. Does not contain the password.
+# Nathaniel Hale's 2026-11-11 reply named Delinea secret 9136 as the
+# "Secret for Break Glass Account":
+#   https://foodcity.delinea.app/view/vault/secrets/9136/general
+# This contract records that id only. There is no ExternalSecret for 9136,
+# so nothing auto-syncs the password into the cluster.
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: break-glass-admin-contract
   namespace: kommander
+  annotations:
+    kvat.foodcity.com/delinea-secret-id: "9136"
+    kvat.foodcity.com/delinea-secret-9136: https://foodcity.delinea.app/view/vault/secrets/9136/general
 data:
   sequence: |
     Build each cluster standalone with the NKP local static admin first.
@@ -13,3 +21,4 @@ data:
     NKP does not provide a supported way to rotate that password. Do not commit it.
   secretName: breakglass
   username: breakglass
+  delineaSecretId: "9136"
