@@ -3,6 +3,9 @@
 # Dex takes one host. The engagement named three domain controllers and did
 # not give FQDNs: SUP-AP-PWVDC05, SUP-AP-PWVDC04, SUP-AP-PWVDC12.
 # Put a VIP or the chosen primary FQDN in spec.ldap.host.
+# rootCASecretRef names Secret ldap-ca in this namespace. ExternalSecret
+# ldap-ca fills that Secret from Delinea 9139 and 9140, the Food City PKI
+# certs for LDAPS. The connector stays disabled.
 apiVersion: dex.mesosphere.io/v1alpha1
 kind: Connector
 metadata:
