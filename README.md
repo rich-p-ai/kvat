@@ -96,6 +96,7 @@ These are the shared engagement values. Cluster names, VIPs, and subnet details 
 | Group `Nutanix_NKP_Admins` to admin | `ClusterRoleBinding` `kvat-nkp-admins`, subject `oidc:Nutanix_NKP_Admins`, role `cluster-admin` |
 | Group `Nutanix_NKP_ReadOnly` to read-only | `ClusterRole` `kvat-nkp-readonly` and its binding, subject `oidc:Nutanix_NKP_ReadOnly` |
 | Group base DN as supplied | Dex `groupSearch.baseDN` |
+| AD user search base DN | `OU=Information Services,OU=Corporate Accounts,OU=Accounts,DC=foodcity,DC=com` on Dex `userSearch.baseDN`. From Nathaniel Hale, 2026-11-10. |
 | Delinea ids 9138, 9139, 9140 | ExternalSecret remote refs |
 | Delinea account username | `ven_richard.sawyers` on `ClusterSecretStore/delinea`. Temporary personal account, to be replaced by a Food City service account requested from Nathaniel Hale / Chris Plemmons on 2026-11-11. Password stays in `delinea-eso-bootstrap`. |
 | NKP bundles used to build test and prod | `nkp-v2.19.0` in `Build-TestCluster.ps1` and `Build-ProdCluster.ps1` |
@@ -129,7 +130,7 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | CAPX credentials JSON document | template only; confirm against the provider in NKP 2.19.1 |
 | LDAP host FQDN or VIP | `REPLACE_ME`. Dex accepts one host |
 | LDAP bind DN | `REPLACE_ME` |
-| LDAP user search base DN | `REPLACE_ME`. Users sit under `OU=Information Services`; the full DN was not provided |
+| LDAP user search base DN | `OU=Information Services,OU=Corporate Accounts,OU=Accounts,DC=foodcity,DC=com` on Dex `userSearch.baseDN`. From Nathaniel Hale, 2026-11-10. |
 | LDAP group search base DN | `OU=SECURITY_GRP,OU=Groups,OU=Accounts,OU=Accounts,DC=foodcity,DC=com` |
 | Delinea property names for secrets 9138, 9139, 9140 | `REPLACE_ME`. 9139 and 9140 are the Food City LDAPS PKI certs. The property that holds the PEM was not in the 2026-11-10 email. |
 | Dex CA key inside `ldap-ca` | `ca.crt`, confirm. The connector references the Secret by name only. |
