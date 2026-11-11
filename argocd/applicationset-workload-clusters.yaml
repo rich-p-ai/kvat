@@ -1,6 +1,6 @@
 # One Application per environment. Destination is the management cluster,
 # which is where Cluster API objects for NKP are created.
-# spec.syncPolicy.automated is omitted on purpose.
+# Automated sync with selfHeal is on. prune is omitted so a sync cannot delete a cluster.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -25,13 +25,15 @@ spec:
     spec:
       project: kvat-nkp
       source:
-        repoURL: REPLACE_ME
+        repoURL: https://github.com/rich-p-ai/kvat.git
         targetRevision: main
         path: "overlays/{{env}}"
       destination:
         server: https://kubernetes.default.svc
         namespace: "{{namespace}}"
       syncPolicy:
+        automated:
+          selfHeal: true
         syncOptions:
           - ApplyOutOfSyncOnly=true
           - CreateNamespace=false

@@ -23,7 +23,7 @@ spec:
     spec:
       project: kvat-nkp
       source:
-        repoURL: REPLACE_ME
+        repoURL: https://github.com/rich-p-ai/kvat.git
         targetRevision: main
         path: "overlays/{{env}}/ingress"
       destination:
