@@ -43,6 +43,8 @@ Once Argo CD is running, the root object is `argocd/app-of-apps.yaml`. Its sourc
 
 `kvat-nkp-workload-clusters` is the only ApplicationSet with automated sync. `syncPolicy.automated.selfHeal` is `true`. `prune` is omitted, so a sync cannot delete a cluster. Identity, secrets, ingress certificates, and the app-of-apps stay manual. `CreateNamespace=false` because the workload namespaces and `external-secrets` are objects in git, and NKP creates `kommander`.
 
+Identity sync stays manual until Nathaniel Hale confirms the LDAPS hostname on port 636. `kvat-nkp-identity` carries the Dex connector. `kvat-nkp-secrets` carries ExternalSecret `ldap-ca` for Delinea secrets 9139 and 9140. Neither Application has `syncPolicy.automated`. Those ExternalSecrets are not in the auto-synced workload ApplicationSet. The workload Applications `sup-k8s-dkc01`, `sup-k8s-tkc01`, and `sup-k8s-pkc01` keep automated sync with `selfHeal: true`.
+
 `repoURL` and the AppProject `sourceRepos` entry are both `https://github.com/rich-p-ai/kvat.git`. `targetRevision` is `main`.
 
 The ApplicationSet list generator uses `{{env}}`, `{{namespace}}`, `{{cluster}}`, and, for ingress, `{{server}}`. If the installed Argo CD requires Go templates, set `spec.goTemplate: true` and change the markers to `{{.env}}`, `{{.namespace}}`, `{{.cluster}}`, and `{{.server}}`.
