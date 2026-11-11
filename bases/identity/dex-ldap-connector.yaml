@@ -26,8 +26,8 @@ spec:
     bindSecretRef:
       name: ldap-bind-secret
     userSearch:
-      # Users are under OU=Information Services. The full DN was not provided.
-      baseDN: REPLACE_ME
+      # From Nathaniel Hale, 2026-11-10.
+      baseDN: OU=Information Services,OU=Corporate Accounts,OU=Accounts,DC=foodcity,DC=com
       filter: "(objectClass=person)"
       username: sAMAccountName
       idAttr: DN
