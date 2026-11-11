@@ -1,0 +1,16 @@
+# Apply on the workload cluster only after an ingress controller is serving.
+# Namespace, DNS name, and issuer are unknown. Automated sync is off.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: nkp-ingress
+  namespace: REPLACE_ME
+  annotations:
+    kvat.foodcity.com/rollout: apply-only-after-ingress-exists
+spec:
+  secretName: nkp-ingress-tls
+  issuerRef:
+    kind: ClusterIssuer
+    name: REPLACE_ME
+  dnsNames:
+    - REPLACE_ME

@@ -1,0 +1,37 @@
+# One Application per environment. Destination is the management cluster,
+# which is where Cluster API objects for NKP are created.
+# spec.syncPolicy.automated is omitted on purpose.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kvat-nkp-workload-clusters
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            namespace: kvat-dev
+          - env: test
+            namespace: kvat-test
+          - env: prod
+            namespace: kvat-prod
+  template:
+    metadata:
+      name: "nkp-{{env}}"
+      labels:
+        kvat.foodcity.com/environment: "{{env}}"
+        kvat.foodcity.com/component: workload-cluster
+    spec:
+      project: kvat-nkp
+      source:
+        repoURL: REPLACE_ME
+        targetRevision: main
+        path: "overlays/{{env}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{namespace}}"
+      syncPolicy:
+        syncOptions:
+          - ApplyOutOfSyncOnly=true
+          - CreateNamespace=false

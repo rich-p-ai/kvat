@@ -1,0 +1,42 @@
+# Kommander Dex LDAP connector for foodcity.com.
+# Created disabled. Enable only after the NKP local break-glass admin logs in.
+# Dex takes one host. The engagement named three domain controllers and did
+# not give FQDNs: SUP-AP-PWVDC05, SUP-AP-PWVDC04, SUP-AP-PWVDC12.
+# Put a VIP or the chosen primary FQDN in spec.ldap.host.
+apiVersion: dex.mesosphere.io/v1alpha1
+kind: Connector
+metadata:
+  name: foodcity-ldap
+  namespace: kommander
+spec:
+  enabled: false
+  type: ldap
+  displayName: Food City Active Directory
+  ldap:
+    host: REPLACE_ME:636
+    insecureNoSSL: false
+    insecureSkipVerify: false
+    startTLS: false
+    rootCASecretRef:
+      name: ldap-ca
+    bindDN: REPLACE_ME
+    bindSecretRef:
+      name: ldap-bind-secret
+    userSearch:
+      # Users are under OU=Information Services. The full DN was not provided.
+      baseDN: REPLACE_ME
+      filter: "(objectClass=person)"
+      username: sAMAccountName
+      idAttr: DN
+      emailAttr: userPrincipalName
+      nameAttr: cn
+    groupSearch:
+      # TODO: confirm this DN. The value from the engagement repeats OU=Accounts
+      # and is likely a typo:
+      # OU=SECURITY_GRP,OU=Groups,OU=Accounts,OU=Accounts,DC=foodcity,DC=com
+      baseDN: OU=SECURITY_GRP,OU=Groups,OU=Accounts,OU=Accounts,DC=foodcity,DC=com
+      filter: "(objectClass=group)"
+      nameAttr: cn
+      userMatchers:
+        - userAttr: DN
+          groupAttr: member

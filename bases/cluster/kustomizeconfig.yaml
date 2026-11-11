@@ -1,0 +1,71 @@
+# Name references so overlays can apply a name suffix and a namespace rename
+# without leaving Cluster API pointers on the unsuffixed base names.
+# Overlays copy this file into overlays/<env>/env/kustomizeconfig.yaml because
+# Kustomize only loads configuration files from inside that overlay.
+nameReference:
+  - kind: NutanixCluster
+    group: infrastructure.cluster.x-k8s.io
+    version: v1beta1
+    fieldSpecs:
+      - kind: Cluster
+        group: cluster.x-k8s.io
+        path: spec/infrastructureRef/name
+  - kind: KubeadmControlPlane
+    group: controlplane.cluster.x-k8s.io
+    version: v1beta1
+    fieldSpecs:
+      - kind: Cluster
+        group: cluster.x-k8s.io
+        path: spec/controlPlaneRef/name
+  - kind: NutanixMachineTemplate
+    group: infrastructure.cluster.x-k8s.io
+    version: v1beta1
+    fieldSpecs:
+      - kind: KubeadmControlPlane
+        group: controlplane.cluster.x-k8s.io
+        path: spec/machineTemplate/infrastructureRef/name
+      - kind: MachineDeployment
+        group: cluster.x-k8s.io
+        path: spec/template/spec/infrastructureRef/name
+  - kind: KubeadmConfigTemplate
+    group: bootstrap.cluster.x-k8s.io
+    version: v1beta1
+    fieldSpecs:
+      - kind: MachineDeployment
+        group: cluster.x-k8s.io
+        path: spec/template/spec/bootstrap/configRef/name
+  - kind: Cluster
+    group: cluster.x-k8s.io
+    version: v1beta1
+    fieldSpecs:
+      - kind: MachineDeployment
+        group: cluster.x-k8s.io
+        path: spec/clusterName
+      - kind: MachineDeployment
+        group: cluster.x-k8s.io
+        path: spec/template/spec/clusterName
+      - kind: NKPCluster
+        group: clusters.nkp.nutanix.com
+        path: spec/capiClusterRef/name
+      - kind: NKPCluster
+        group: clusters.nkp.nutanix.com
+        path: spec/kommanderCluster/spec/clusterRef/capiCluster/name
+  - kind: Namespace
+    version: v1
+    fieldSpecs:
+      - kind: Cluster
+        group: cluster.x-k8s.io
+        path: spec/infrastructureRef/namespace
+      - kind: NKPCluster
+        group: clusters.nkp.nutanix.com
+        path: spec/capiClusterRef/namespace
+  - kind: ExternalSecret
+    group: external-secrets.io
+    version: v1
+    fieldSpecs:
+      - kind: NutanixCluster
+        group: infrastructure.cluster.x-k8s.io
+        path: spec/prismCentral/credentialRef/name
+      - kind: ExternalSecret
+        group: external-secrets.io
+        path: spec/target/name

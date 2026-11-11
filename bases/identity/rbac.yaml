@@ -1,0 +1,68 @@
+# NKP matches Dex groups only when the subject is prefixed with oidc:.
+# These bindings are Kubernetes RBAC on the management cluster. Kommander
+# VirtualGroup objects are not included; their 2.19.1 schema was not confirmed.
+# Add them later if the NKP UI must show the same grants.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kvat-nkp-admins
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: oidc:Nutanix_NKP_Admins
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kvat-nkp-readonly
+rules:
+  # Core secrets are omitted on purpose. There is no deny rule in RBAC,
+  # so this list is explicit instead of resources: ["*"] on the core group.
+  - apiGroups: [""]
+    resources:
+      - nodes
+      - namespaces
+      - pods
+      - pods/log
+      - services
+      - endpoints
+      - events
+      - configmaps
+      - persistentvolumeclaims
+      - persistentvolumes
+      - serviceaccounts
+      - replicationcontrollers
+    verbs: ["get", "list", "watch"]
+  - apiGroups:
+      - apps
+      - batch
+      - networking.k8s.io
+      - policy
+      - rbac.authorization.k8s.io
+      - storage.k8s.io
+      - cluster.x-k8s.io
+      - infrastructure.cluster.x-k8s.io
+      - controlplane.cluster.x-k8s.io
+      - bootstrap.cluster.x-k8s.io
+      - cert-manager.io
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+  - nonResourceURLs: ["*"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kvat-nkp-readonly
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kvat-nkp-readonly
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: oidc:Nutanix_NKP_ReadOnly
