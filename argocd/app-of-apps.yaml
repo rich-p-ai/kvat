@@ -1,7 +1,8 @@
-# Bootstrap this object once on the management cluster after Argo CD exists.
-# It syncs the other objects in this directory. Sync stays manual.
+# Already installed on sup-k8s-dkc01. Sync stays manual.
+# It syncs the other objects in this directory.
 # Cluster size, network, image, and ingress addresses are filled.
 # LDAP bind details and Delinea ids are still REPLACE_ME.
+# Test and prod cluster Secrets are still required before those apps can sync.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

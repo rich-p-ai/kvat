@@ -1,7 +1,8 @@
-# Allows the in-cluster namespaces this repo renders, plus kommander and
-# external-secrets on each recorded cluster API. Identity and secrets
-# Applications use those three servers. The credential that lets Argo CD
-# reach each server is an out-of-band cluster Secret, not an object in git.
+# Argo CD for this repo runs on sup-k8s-dkc01. Dev Applications use the
+# in-cluster API. Test and prod Applications use their own API servers.
+# kvat-test and kvat-prod are not allowed on the in-cluster API, so a sync
+# cannot create those Cluster API objects on dev.
+# The credential for each remote server is an out-of-band cluster Secret.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -20,18 +21,14 @@ spec:
       namespace: external-secrets
     - server: https://kubernetes.default.svc
       namespace: kvat-dev
-    - server: https://kubernetes.default.svc
+    - server: https://10.150.115.10:6443
       namespace: kvat-test
-    - server: https://kubernetes.default.svc
+    - server: https://10.150.110.10:6443
       namespace: kvat-prod
-    - server: https://10.150.120.10:6443
-      namespace: kommander
     - server: https://10.150.115.10:6443
       namespace: kommander
     - server: https://10.150.110.10:6443
       namespace: kommander
-    - server: https://10.150.120.10:6443
-      namespace: external-secrets
     - server: https://10.150.115.10:6443
       namespace: external-secrets
     - server: https://10.150.110.10:6443

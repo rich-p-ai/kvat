@@ -1,8 +1,7 @@
 # Manual sync. One Application per cluster, so the Dex connector and RBAC
 # in bases/identity land on sup-k8s-dkc01, sup-k8s-tkc01, and sup-k8s-pkc01.
-# Which cluster hosts Argo CD is not recorded (REPLACE_ME). The API servers
-# below are the ones already recorded for these clusters. Argo CD must
-# already have a cluster Secret for each server. See README.
+# This ApplicationSet runs on sup-k8s-dkc01. Dev uses the in-cluster API.
+# Test and prod use their own API servers, which need Argo CD cluster Secrets.
 # Sync wave 1 is after kvat-nkp-secrets (wave -1). Sync this set only after
 # ldap-ca and ldap-bind-secret exist on that cluster. Sync is manual:
 # Nathaniel has not confirmed the LDAPS hostname on port 636.
@@ -17,7 +16,7 @@ spec:
         elements:
           - env: dev
             namespace: kommander
-            server: https://10.150.120.10:6443
+            server: https://kubernetes.default.svc
             cluster: sup-k8s-dkc01
           - env: test
             namespace: kommander
