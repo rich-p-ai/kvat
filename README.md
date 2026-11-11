@@ -77,7 +77,7 @@ These are the only non-placeholder customer values. Confirm each before sync.
 | Value | Where it is set |
 |---|---|
 | Prism Central `10.0.7.40:9440` | `NutanixCluster.spec.prismCentral` |
-| Prism Element cluster `ComputePLT` (5x NX-8170-G10, no GPUs) | both `NutanixMachineTemplate` objects, `spec.template.spec.cluster.name` |
+| Prism Element cluster `NTX-Production` | both `NutanixMachineTemplate` objects, `spec.template.spec.cluster.name` |
 | LDAPS port 636 | Dex connector host suffix |
 | Domain controllers `SUP-AP-PWVDC05`, `SUP-AP-PWVDC04`, `SUP-AP-PWVDC12` in `foodcity.com` | comment on the connector; the host FQDN is `REPLACE_ME` |
 | Group `Nutanix_NKP_Admins` to admin | `ClusterRoleBinding` `kvat-nkp-admins`, subject `oidc:Nutanix_NKP_Admins`, role `cluster-admin` |
@@ -98,16 +98,16 @@ Search the tree for `REPLACE_ME` and `TODO`.
 |---|---|
 | Argo CD installation | TODO, no HelmRelease |
 | Management cluster name, VIP, subnet, size | unset; not copied from the NAI spec |
-| Kubernetes version (NKP 2.19.1's bundled version) | `REPLACE_ME` on control plane and workers |
-| Control-plane replica count and worker replica count | `REPLACE_ME` |
-| vCPU sockets, vCPUs per socket, memory, system disk | `REPLACE_ME` |
-| Prism image name | `REPLACE_ME` |
-| AHV subnet name (control plane and workers) | `REPLACE_ME` |
-| Pod CIDR and service CIDR | `REPLACE_ME` |
-| Control-plane endpoint IP | `REPLACE_ME` |
-| External control-plane endpoint | annotation `REPLACE_ME` |
-| MetalLB / service load-balancer range | annotation `REPLACE_ME` |
-| CSI storage container | annotation `REPLACE_ME`; not a StorageClass yet |
+| Kubernetes version | `v1.36.2` on control plane and workers |
+| Control-plane replica count and worker replica count | 3 and 4 |
+| vCPU sockets, vCPUs per socket, memory, system disk | control plane 4 x 1, 16Gi, 80Gi; workers 8 x 1, 32Gi, 80Gi |
+| Prism image name | `nkp-ubuntu-24.04-1.36.2-20261106210532` |
+| AHV subnet name | `k8s-dev`, `k8s-test`, `k8s-prod` |
+| Pod CIDR and service CIDR | `192.168.0.0/16` and `10.96.0.0/12` |
+| Control-plane endpoint IP | dev `10.150.120.10`, test `10.150.115.10`, prod `10.150.110.10` |
+| External control-plane endpoint | `https://<endpoint>:6443` |
+| MetalLB / service load-balancer range | `.11-.12` on each environment prefix |
+| CSI storage container | `k8s-volumes` |
 | Prism Central TLS trust bundle | unset; no Delinea id was given |
 | Prism credential Delinea id and field names | `REPLACE_ME` |
 | CAPX credentials JSON document | template only; confirm against the provider in NKP 2.19.1 |
@@ -119,18 +119,18 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | Dex CA key inside `ldap-ca` | `ca.crt`, confirm |
 | Delinea server URL and ESO bootstrap secret | `REPLACE_ME`, secret created out of band |
 | Delinea operator versus External Secrets | operator under evaluation |
-| Break-glass secret name and username | `REPLACE_ME` |
+| Break-glass secret name and username | `breakglass` / `breakglass` |
 | NKPCluster CRD, including workspace namespace | confirm on 2.19.1; today it shares `kvat-<env>` |
 | Kubeconfig secret | name is set; NKP creates the secret, this repo does not |
-| Ingress namespace, DNS name, issuer | `REPLACE_ME` |
-| Ingress Application destination API server | `REPLACE_ME`, and the AppProject does not allow it yet |
+| Ingress namespace, address, issuer | `kommander`, MetalLB `.11`, ClusterIssuer `kommander-ca` |
+| Ingress Application destination API server | each cluster API on port 6443, allowed by the AppProject |
 | AD attributes (`sAMAccountName`, `userPrincipalName`, `member`) | NKP's documented AD pattern; confirm with Food City. Nested groups are not configured |
 | Boot type (UEFI or legacy) | unset |
 | Nutanix Files, projects, categories | unset |
 
 TODO on the group base DN: the supplied value repeats `OU=Accounts` and is likely a typo. It is recorded as given so it can be confirmed rather than silently rewritten.
 
-VLAN-to-environment mapping is not applied. An optional note in `NKP-Cluster-Inspection.md` labels 520 as k8s-dev, 515 as k8s-test, and 510 as k8s-prod. Subnet fields stay `REPLACE_ME` until Prism object names are confirmed. Do not copy VLAN 505, 154, or 525 from the NAI spec into these clusters.
+VLAN-to-environment mapping is applied from the running clusters: 520 `k8s-dev`, 515 `k8s-test`, and 510 `k8s-prod`, all on Prism Element `NTX-Production`. Do not copy VLAN 505, 154, or 525 from the NAI spec into these clusters.
 
 ## Validation
 

@@ -1,6 +1,7 @@
 # Bootstrap this object once on the management cluster after Argo CD exists.
-# It syncs the other objects in this directory. Automated sync is off until
-# every REPLACE_ME in the destination apps has been replaced.
+# It syncs the other objects in this directory. Automated sync stays off.
+# Cluster size, network, image, and ingress addresses are filled.
+# LDAP bind details and Delinea ids are still REPLACE_ME.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

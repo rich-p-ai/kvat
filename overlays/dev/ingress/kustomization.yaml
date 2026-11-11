@@ -18,10 +18,10 @@ patches:
         value: nkp-ingress-dev
       - op: replace
         path: /metadata/namespace
-        value: REPLACE_ME
+        value: kommander
       - op: replace
         path: /spec/issuerRef/name
-        value: REPLACE_ME
+        value: kommander-ca
       - op: replace
-        path: /spec/dnsNames/0
-        value: REPLACE_ME
+        path: /spec/ipAddresses/0
+        value: 10.150.120.11

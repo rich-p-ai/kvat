@@ -11,5 +11,5 @@ data:
     Only then set the Food City LDAP connector spec.enabled to true and sync bases/identity.
     Keep the static admin after LDAP is attached. It is the break-glass path.
     NKP does not provide a supported way to rotate that password. Do not commit it.
-  secretName: REPLACE_ME
-  username: REPLACE_ME
+  secretName: breakglass
+  username: breakglass

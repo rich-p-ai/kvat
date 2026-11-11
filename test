@@ -9,8 +9,9 @@ ZeFqsVNkhtwDm4L0QITiD2cORRSK push test
 push 
 
 
-I have built a Ubuntu 24.04 Server that is named SUP-NS-PLVUBJ01. 
+I have built a Ubuntu 24.04 Server that is named SUP-NS-PUBJ01. 10.150.101.160
 
+LV
 Requested info:
 
 Prism URL:
@@ -32,3 +33,9 @@ Prism Central - Nutanix
 535  ai-dev       10.150.135.2/23
 540  ai-sandbox     10.150.140.2/24
 545  ai-cyber      10.150.145.2/24
+
+
+cluster name:
+sup-k8s-dkc01
+sup-k8s-tkc01
+sup-k8s-pkc01

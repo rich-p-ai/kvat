@@ -15,19 +15,20 @@ metadata:
     kvat.foodcity.com/bootstrap: standalone-break-glass-then-ldap
     # Recorded here because they are NKP CLI inputs, not fields on this object.
     # They are not wired to a controller.
-    kvat.foodcity.com/csi-storage-container: REPLACE_ME
-    kvat.foodcity.com/service-load-balancer-ip-range: REPLACE_ME
-    kvat.foodcity.com/control-plane-external-endpoint: REPLACE_ME
+    kvat.foodcity.com/csi-storage-container: k8s-volumes
+    # Load-balancer range and external endpoint are set per environment.
+    kvat.foodcity.com/service-load-balancer-ip-range: 10.150.120.11-10.150.120.12
+    kvat.foodcity.com/control-plane-external-endpoint: https://10.150.120.10:6443
 spec:
   clusterNetwork:
     pods:
       cidrBlocks:
-        - REPLACE_ME
+        - 192.168.0.0/16
     services:
       cidrBlocks:
-        - REPLACE_ME
+        - 10.96.0.0/12
   controlPlaneEndpoint:
-    host: REPLACE_ME
+    host: 10.150.120.10
     port: 6443
   controlPlaneRef:
     apiVersion: controlplane.cluster.x-k8s.io/v1beta1

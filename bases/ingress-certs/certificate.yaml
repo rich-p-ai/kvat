@@ -4,13 +4,14 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: nkp-ingress
-  namespace: REPLACE_ME
+  namespace: kommander
   annotations:
     kvat.foodcity.com/rollout: apply-only-after-ingress-exists
 spec:
   secretName: nkp-ingress-tls
   issuerRef:
     kind: ClusterIssuer
-    name: REPLACE_ME
-  dnsNames:
-    - REPLACE_ME
+    name: kommander-ca
+  # Traefik is addressed by the MetalLB IP. There is no DNS name.
+  ipAddresses:
+    - 10.150.120.11

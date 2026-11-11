@@ -1,6 +1,5 @@
-# Do not sync until the workload cluster exists and ingress is installed.
-# destination.server is REPLACE_ME. The AppProject does not allow that server
-# yet, which keeps a premature sync from targeting a real cluster.
+# Ingress is already serving on each cluster's MetalLB address.
+# Automated sync stays off. Sync this set only when the certificate should be issued.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -11,8 +10,14 @@ spec:
     - list:
         elements:
           - env: dev
+            namespace: kommander
+            server: https://10.150.120.10:6443
           - env: test
+            namespace: kommander
+            server: https://10.150.115.10:6443
           - env: prod
+            namespace: kommander
+            server: https://10.150.110.10:6443
   template:
     metadata:
       name: "nkp-{{env}}-ingress-certs"
@@ -27,8 +32,8 @@ spec:
         targetRevision: main
         path: "overlays/{{env}}/ingress"
       destination:
-        server: REPLACE_ME
-        namespace: REPLACE_ME
+        server: "{{server}}"
+        namespace: "{{namespace}}"
       syncPolicy:
         syncOptions:
           - ApplyOutOfSyncOnly=true

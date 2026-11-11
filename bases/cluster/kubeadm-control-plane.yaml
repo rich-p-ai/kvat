@@ -6,8 +6,8 @@ metadata:
   name: nkp-control-plane
   namespace: kvat
 spec:
-  replicas: REPLACE_ME
-  version: REPLACE_ME
+  replicas: 3
+  version: v1.36.2
   machineTemplate:
     infrastructureRef:
       apiVersion: infrastructure.cluster.x-k8s.io/v1beta1

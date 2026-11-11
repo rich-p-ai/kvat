@@ -7,14 +7,14 @@ metadata:
   namespace: kvat
 spec:
   controlPlaneEndpoint:
-    host: REPLACE_ME
+    host: 10.150.120.10
     port: 6443
   prismCentral:
     address: 10.0.7.40
     port: 9440
-    # TLS verification stays on. No Prism Central CA bundle was identified
-    # (no Delinea secret id). additionalTrustBundle is intentionally unset.
-    insecure: false
+    # Prism Central presents a certificate the clusters do not trust.
+    # The running NutanixCluster objects were created with insecure: true.
+    insecure: true
     credentialRef:
       kind: Secret
       name: prism-credentials

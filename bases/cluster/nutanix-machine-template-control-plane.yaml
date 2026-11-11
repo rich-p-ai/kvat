@@ -1,4 +1,4 @@
-# Engagement note: Prism Element ComputePLT is 5x NX-8170-G10 with no GPUs.
+# Prism Element is NTX-Production. ComputePLT is a different cluster and is not used.
 # The host count is not a Kubernetes replica count. Do not add a gpus list.
 apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
 kind: NutanixMachineTemplate
@@ -8,17 +8,18 @@ metadata:
 spec:
   template:
     spec:
-      vcpuSockets: REPLACE_ME
-      vcpusPerSocket: REPLACE_ME
-      memorySize: REPLACE_ME
-      systemDiskSize: REPLACE_ME
+      bootType: uefi
+      vcpuSockets: 4
+      vcpusPerSocket: 1
+      memorySize: 16Gi
+      systemDiskSize: 80Gi
       image:
         type: name
-        name: REPLACE_ME
+        name: nkp-ubuntu-24.04-1.36.2-20261106210532
       cluster:
         type: name
-        name: ComputePLT
-      # JSON field name is "subnet" (a list). Boot type (UEFI vs legacy) is unset.
+        name: NTX-Production
+      # JSON field name is "subnet" (a list). Subnet name is set per environment.
       subnet:
         - type: name
-          name: REPLACE_ME
+          name: k8s-dev

@@ -1,4 +1,4 @@
-# Per-environment fill-in sheet for test. Every value below is still a placeholder.
+# Per-environment fill-in sheet for test. Values match sup-k8s-tkc01.
 # Kustomize nameSuffix turns the base name nkp into nkp-test.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
@@ -34,22 +34,22 @@ patches:
     patch: |-
       - op: replace
         path: /spec/controlPlaneEndpoint/host
-        value: REPLACE_ME
+        value: 10.150.115.10
       - op: replace
         path: /spec/clusterNetwork/pods/cidrBlocks/0
-        value: REPLACE_ME
+        value: 192.168.0.0/16
       - op: replace
         path: /spec/clusterNetwork/services/cidrBlocks/0
-        value: REPLACE_ME
+        value: 10.96.0.0/12
       - op: replace
         path: /metadata/annotations/kvat.foodcity.com~1csi-storage-container
-        value: REPLACE_ME
+        value: k8s-volumes
       - op: replace
         path: /metadata/annotations/kvat.foodcity.com~1service-load-balancer-ip-range
-        value: REPLACE_ME
+        value: 10.150.115.11-10.150.115.12
       - op: replace
         path: /metadata/annotations/kvat.foodcity.com~1control-plane-external-endpoint
-        value: REPLACE_ME
+        value: https://10.150.115.10:6443
   - target:
       group: infrastructure.cluster.x-k8s.io
       version: v1beta1
@@ -58,7 +58,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/controlPlaneEndpoint/host
-        value: REPLACE_ME
+        value: 10.150.115.10
   - target:
       group: infrastructure.cluster.x-k8s.io
       version: v1beta1
@@ -67,22 +67,22 @@ patches:
     patch: |-
       - op: replace
         path: /spec/template/spec/image/name
-        value: REPLACE_ME
+        value: nkp-ubuntu-24.04-1.36.2-20261106210532
       - op: replace
         path: /spec/template/spec/subnet/0/name
-        value: REPLACE_ME
+        value: k8s-test
       - op: replace
         path: /spec/template/spec/vcpuSockets
-        value: REPLACE_ME
+        value: 4
       - op: replace
         path: /spec/template/spec/vcpusPerSocket
-        value: REPLACE_ME
+        value: 1
       - op: replace
         path: /spec/template/spec/memorySize
-        value: REPLACE_ME
+        value: 16Gi
       - op: replace
         path: /spec/template/spec/systemDiskSize
-        value: REPLACE_ME
+        value: 80Gi
   - target:
       group: infrastructure.cluster.x-k8s.io
       version: v1beta1
@@ -91,22 +91,22 @@ patches:
     patch: |-
       - op: replace
         path: /spec/template/spec/image/name
-        value: REPLACE_ME
+        value: nkp-ubuntu-24.04-1.36.2-20261106210532
       - op: replace
         path: /spec/template/spec/subnet/0/name
-        value: REPLACE_ME
+        value: k8s-test
       - op: replace
         path: /spec/template/spec/vcpuSockets
-        value: REPLACE_ME
+        value: 8
       - op: replace
         path: /spec/template/spec/vcpusPerSocket
-        value: REPLACE_ME
+        value: 1
       - op: replace
         path: /spec/template/spec/memorySize
-        value: REPLACE_ME
+        value: 32Gi
       - op: replace
         path: /spec/template/spec/systemDiskSize
-        value: REPLACE_ME
+        value: 80Gi
   - target:
       group: controlplane.cluster.x-k8s.io
       version: v1beta1
@@ -115,10 +115,10 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: REPLACE_ME
+        value: 3
       - op: replace
         path: /spec/version
-        value: REPLACE_ME
+        value: v1.36.2
   - target:
       group: cluster.x-k8s.io
       version: v1beta1
@@ -127,10 +127,10 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: REPLACE_ME
+        value: 4
       - op: replace
         path: /spec/template/spec/version
-        value: REPLACE_ME
+        value: v1.36.2
   - target:
       group: clusters.nkp.nutanix.com
       version: v1alpha1

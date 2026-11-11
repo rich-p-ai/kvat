@@ -5,7 +5,7 @@ metadata:
   namespace: kvat
 spec:
   clusterName: nkp
-  replicas: REPLACE_ME
+  replicas: 4
   selector:
     matchLabels:
       cluster.x-k8s.io/cluster-name: nkp
@@ -15,7 +15,7 @@ spec:
         cluster.x-k8s.io/cluster-name: nkp
     spec:
       clusterName: nkp
-      version: REPLACE_ME
+      version: v1.36.2
       bootstrap:
         configRef:
           apiVersion: bootstrap.cluster.x-k8s.io/v1beta1

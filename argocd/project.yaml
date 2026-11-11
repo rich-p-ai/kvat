@@ -1,6 +1,5 @@
-# Allows the management cluster namespaces this repo renders.
-# Workload-cluster API servers are not listed yet. Add one when an ingress
-# certificate Application is actually pointed at a real server.
+# Allows the management cluster namespaces this repo renders, plus the
+# three cluster API servers for the ingress certificate Applications.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -23,6 +22,12 @@ spec:
       namespace: kvat-test
     - server: https://kubernetes.default.svc
       namespace: kvat-prod
+    - server: https://10.150.120.10:6443
+      namespace: kommander
+    - server: https://10.150.115.10:6443
+      namespace: kommander
+    - server: https://10.150.110.10:6443
+      namespace: kommander
   clusterResourceWhitelist:
     - group: "*"
       kind: "*"
