@@ -1,5 +1,6 @@
 # Apply on the workload cluster only after an ingress controller is serving.
-# Namespace, DNS name, and issuer are unknown. Automated sync is off.
+# Namespace is kommander and the issuer is kommander-ca. Traefik is addressed
+# by the MetalLB IP, so there is no DNS name. Automated sync is off.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:

@@ -1,5 +1,6 @@
-# One Application per environment. Destination is the management cluster,
-# which is where Cluster API objects for NKP are created.
+# One Application per running cluster. Destination is https://kubernetes.default.svc.
+# The clusters were built self-managed (sup-k8s-dkc01, sup-k8s-tkc01, sup-k8s-pkc01).
+# Which cluster hosts Argo CD was not recorded, so the destination stays the in-cluster default.
 # Automated sync with selfHeal is on. prune is omitted so a sync cannot delete a cluster.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -12,16 +13,20 @@ spec:
         elements:
           - env: dev
             namespace: kvat-dev
+            cluster: sup-k8s-dkc01
           - env: test
             namespace: kvat-test
+            cluster: sup-k8s-tkc01
           - env: prod
             namespace: kvat-prod
+            cluster: sup-k8s-pkc01
   template:
     metadata:
-      name: "nkp-{{env}}"
+      name: "{{cluster}}"
       labels:
         kvat.foodcity.com/environment: "{{env}}"
         kvat.foodcity.com/component: workload-cluster
+        kvat.foodcity.com/cluster: "{{cluster}}"
     spec:
       project: kvat-nkp
       source:

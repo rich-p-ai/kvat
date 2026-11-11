@@ -12,19 +12,23 @@ spec:
           - env: dev
             namespace: kommander
             server: https://10.150.120.10:6443
+            cluster: sup-k8s-dkc01
           - env: test
             namespace: kommander
             server: https://10.150.115.10:6443
+            cluster: sup-k8s-tkc01
           - env: prod
             namespace: kommander
             server: https://10.150.110.10:6443
+            cluster: sup-k8s-pkc01
   template:
     metadata:
-      name: "nkp-{{env}}-ingress-certs"
+      name: "{{cluster}}-ingress-certs"
       labels:
         kvat.foodcity.com/environment: "{{env}}"
         kvat.foodcity.com/component: ingress-certs
         kvat.foodcity.com/rollout: after-ingress
+        kvat.foodcity.com/cluster: "{{cluster}}"
     spec:
       project: kvat-nkp
       source:

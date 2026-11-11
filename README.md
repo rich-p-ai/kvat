@@ -1,10 +1,10 @@
 # KVAT NKP GitOps
 
-Git is the source of truth for three Nutanix Kubernetes Platform workload clusters: `nkp-dev`, `nkp-test`, and `nkp-prod`. Argo CD renders Kustomize overlays. No cluster exists yet, and nothing in this repository has been applied.
+Git is the source of truth for the three running Pulaski Nutanix Kubernetes Platform clusters: `sup-k8s-dkc01` (dev), `sup-k8s-tkc01` (test), and `sup-k8s-pkc01` (prod). Argo CD renders Kustomize overlays. Nothing in this repository has been applied to a cluster.
 
-NKP 2.19.1 is the target release. Clusters are built standalone with the local break-glass admin first. Active Directory is attached after that login works. Ingress certificates come after ingress exists.
+Those clusters were built self-managed and air-gapped. `Build-ProdCluster.ps1` and `Build-TestCluster.ps1` record the prod and test `nkp create` inputs, including the NKP 2.19.0 air-gap bundles under `/home/administrator/nkp-image-work/nkp-v2.19.0`. `Test-DevCluster.ps1` records the dev API, gateway, MetalLB range, and bastion. The annotation `kvat.foodcity.com/nkp-target-release` is still `2.19.1` from the original scaffold. The repo does not say which of those two versions should win. Active Directory is attached after the local break-glass admin can log in. Ingress certificates come after ingress exists.
 
-`NKP-NAI-Cluster-Build-Spec.md` and `NKP-Cluster-Inspection.md` are optional reference for a different build. They are not inputs to these manifests and were left unchanged.
+`NKP-NAI-Cluster-Build-Spec.md` and `NKP-Cluster-Inspection.md` describe a different build (a management cluster plus NAI, inspected 29 Oct 2026, before these three clusters were recorded). They are not inputs to these manifests and were left unchanged. Do not copy VLAN 505, 154, or 525 from that spec into these clusters.
 
 ## Layout
 
@@ -19,41 +19,43 @@ bases/secrets/                     # secret-name contract and Delinea seam
   contract/                        # secret names and Delinea ids
 bases/ingress-certs/               # cert-manager Certificate skeleton
 overlays/{dev,test,prod}/          # one workload cluster each
-  env/                             # name suffix, namespace, per-env REPLACE_ME sheet
+  env/                             # cluster name, namespace, per-env value sheet
   ingress/                         # certificate for that env, synced only after ingress
 ```
 
-Each overlay builds `bases/cluster` and applies `overlays/<env>/env`, a Kustomize component. The component adds a name suffix (`nkp` becomes `nkp-dev`), renames the namespace to `kvat-<env>`, and is the sheet to edit for that environment. Kustomize does not rename Namespace objects on its own, so the component sets the namespace name explicitly. `kustomizeconfig.yaml` keeps Cluster API name references aligned with the suffix. The copy under each `overlays/<env>/env/` has to stay identical to `bases/cluster/kustomizeconfig.yaml`, because Kustomize only loads configuration files from inside the overlay.
+Each overlay builds `bases/cluster` and applies `overlays/<env>/env`, a Kustomize component. The component renames the namespace to `kvat-<env>`. Kustomize does not rename Namespace objects on its own, so the component sets the namespace name explicitly. `nameSuffix` still turns `nkp-control-plane` into `nkp-control-plane-<env>` and keeps `kustomizeconfig.yaml` name references aligned, including when `overlays/` renders all three environments together. A suffix cannot turn the base name `nkp` into `sup-k8s-dkc01`, so each component then replaces the Cluster, NutanixCluster, and NKPCluster names from a local ConfigMap that is not rendered. The copy under each `overlays/<env>/env/` has to stay identical to `bases/cluster/kustomizeconfig.yaml`, because Kustomize only loads configuration files from inside the overlay.
 
-| Environment | Namespace | Cluster | Kubeconfig secret name |
-|---|---|---|---|
-| dev | `kvat-dev` | `nkp-dev` | `nkp-dev-kubeconfig` |
-| test | `kvat-test` | `nkp-test` | `nkp-test-kubeconfig` |
-| prod | `kvat-prod` | `nkp-prod` | `nkp-prod-kubeconfig` |
+Machine templates, the worker MachineDeployment, the Prism ExternalSecret, and the kubeconfig Secret name still use the environment suffix. The running clusters did not record those object names. The jump-host kubeconfig file is `<cluster>.conf` under `/home/administrator/clusters/`.
 
-The CAPI objects are a skeleton (Cluster, NutanixCluster, KubeadmControlPlane, NutanixMachineTemplate, KubeadmConfigTemplate, MachineDeployment, NKPCluster). Before the first sync, replace that skeleton with the YAML produced by the NKP 2.19.1 CLI for a Nutanix cluster, and keep it under these overlays. The CLI flag that prints the YAML is version-specific and was not confirmed.
+| Environment | Namespace | Cluster | Kubeconfig secret name in git | Jump-host kubeconfig file |
+|---|---|---|---|---|
+| dev | `kvat-dev` | `sup-k8s-dkc01` | `nkp-dev-kubeconfig` | `/home/administrator/clusters/sup-k8s-dkc01.conf` |
+| test | `kvat-test` | `sup-k8s-tkc01` | `nkp-test-kubeconfig` | `/home/administrator/clusters/sup-k8s-tkc01.conf` |
+| prod | `kvat-prod` | `sup-k8s-pkc01` | `nkp-prod-kubeconfig` | `/home/administrator/clusters/sup-k8s-pkc01.conf` |
+
+The CAPI objects are a skeleton (Cluster, NutanixCluster, KubeadmControlPlane, NutanixMachineTemplate, KubeadmConfigTemplate, MachineDeployment, NKPCluster) filled with the values the build scripts recorded. Before the first sync, diff that skeleton against the YAML produced by the NKP CLI for these clusters, and keep the result under these overlays. The CLI flag that prints the YAML is version-specific and was not confirmed. The build scripts call `nkp create cluster nutanix --self-managed`.
 
 ## How Argo CD consumes it
 
 Argo CD itself is not installed by this repo. NKP's own GitOps component and a standalone Argo CD install are both decisions still open, and this repo will not add a Helm chart or a HelmRelease for either. Installing Argo CD is a TODO: render upstream manifests into Kustomize, or record the chosen out-of-band install.
 
-Once Argo CD is running on the management cluster, the root object is `argocd/app-of-apps.yaml`. Its source path is `argocd/`, so it reconciles the AppProject and the child Applications. Workload-cluster Applications are generated by `kvat-nkp-workload-clusters`, one per environment, with source path `overlays/<env>` and destination `https://kubernetes.default.svc` (the management cluster, where Cluster API runs). Identity syncs `bases/identity` into namespace `kommander`. Secrets sync `bases/secrets`. Ingress certificates sync `overlays/<env>/ingress` only after a real workload-cluster API server is written into that ApplicationSet and into the AppProject.
+Once Argo CD is running, the root object is `argocd/app-of-apps.yaml`. Its source path is `argocd/`, so it reconciles the AppProject and the child Applications. Workload-cluster Applications are generated by `kvat-nkp-workload-clusters`, one per running cluster (`sup-k8s-dkc01`, `sup-k8s-tkc01`, `sup-k8s-pkc01`), with source path `overlays/<env>` and destination `https://kubernetes.default.svc`. The build scripts create each cluster `--self-managed`. No file names the cluster that should host Argo CD, so the destination is still the in-cluster API. Identity syncs `bases/identity` into namespace `kommander`. Secrets sync `bases/secrets`. Ingress certificates sync `overlays/<env>/ingress` to each cluster API (`https://10.150.120.10:6443`, `https://10.150.115.10:6443`, `https://10.150.110.10:6443`), which the AppProject already allows.
 
 `kvat-nkp-workload-clusters` is the only ApplicationSet with automated sync. `syncPolicy.automated.selfHeal` is `true`. `prune` is omitted, so a sync cannot delete a cluster. Identity, secrets, ingress certificates, and the app-of-apps stay manual. `CreateNamespace=false` because the workload namespaces and `external-secrets` are objects in git, and NKP creates `kommander`.
 
 `repoURL` and the AppProject `sourceRepos` entry are both `https://github.com/rich-p-ai/kvat.git`. `targetRevision` is `main`.
 
-The ApplicationSet list generator uses `{{env}}` and `{{namespace}}`. If the installed Argo CD requires Go templates, set `spec.goTemplate: true` and change the markers to `{{.env}}` and `{{.namespace}}`.
+The ApplicationSet list generator uses `{{env}}`, `{{namespace}}`, `{{cluster}}`, and, for ingress, `{{server}}`. If the installed Argo CD requires Go templates, set `spec.goTemplate: true` and change the markers to `{{.env}}`, `{{.namespace}}`, `{{.cluster}}`, and `{{.server}}`.
 
 ## Order of operations
 
-1. Create the management cluster out of band with the NKP CLI, self-managed, and the local static admin. That cluster is not defined here. Its name, VIP, subnet, and size were not provided.
-2. Confirm break-glass login. The password stays out of git. `bases/identity/break-glass-contract.yaml` records the unset secret name and username.
+1. The three workload clusters already exist and were built self-managed. A separate management cluster is not named in this repo. Argo CD's host is still an open decision.
+2. Confirm break-glass login. The password stays out of git. `bases/identity/break-glass-contract.yaml` records the secret name and username `breakglass`.
 3. Install Argo CD. Apply `argocd/app-of-apps.yaml` once. That root Application stays manual.
-4. Replace every `REPLACE_ME` the workload overlays still need, and diff the cluster skeleton against the NKP 2.19.1 CLI output, before the app-of-apps sync. After that sync, `kvat-nkp-workload-clusters` creates `nkp-dev`, `nkp-test`, and `nkp-prod` and those Applications self-heal.
+4. Replace every `REPLACE_ME` the workload overlays still need, and diff the cluster skeleton against the NKP CLI output, before the app-of-apps sync. After that sync, `kvat-nkp-workload-clusters` reconciles `sup-k8s-dkc01`, `sup-k8s-tkc01`, and `sup-k8s-pkc01` and those Applications self-heal. `prune` is off. Do not sync until the skeleton matches the clusters that are already running, or the sync can create a second set of Cluster API objects.
 5. Sync `kvat-nkp-secrets` and `kvat-nkp-identity` by hand. They do not auto-sync.
 6. Set `bases/identity/dex-ldap-connector.yaml` `spec.enabled` to `true` and sync `kvat-nkp-identity`.
-7. After ingress exists on a workload cluster, fill `overlays/<env>/ingress`, add that cluster's API server to `argocd/project.yaml`, and sync the ingress Application.
+7. Ingress addresses and API servers are already filled. Sync the ingress Application by hand when the certificate should be issued. Automated sync stays off.
 
 ## Secrets
 
@@ -72,7 +74,7 @@ The active backend is External Secrets Operator (`ClusterSecretStore` `delinea`,
 
 ## Values taken from the engagement
 
-These are the only non-placeholder customer values. Confirm each before sync.
+These are the shared engagement values. Cluster names, VIPs, and subnet details are in the table above and in the network table below. Confirm each before sync.
 
 | Value | Where it is set |
 |---|---|
@@ -84,11 +86,13 @@ These are the only non-placeholder customer values. Confirm each before sync.
 | Group `Nutanix_NKP_ReadOnly` to read-only | `ClusterRole` `kvat-nkp-readonly` and its binding, subject `oidc:Nutanix_NKP_ReadOnly` |
 | Group base DN as supplied | Dex `groupSearch.baseDN` |
 | Delinea ids 9138, 9139, 9140 | ExternalSecret remote refs |
-| NKP target release 2.19.1 | annotation `kvat.foodcity.com/nkp-target-release` |
+| NKP bundles used to build test and prod | `nkp-v2.19.0` in `Build-TestCluster.ps1` and `Build-ProdCluster.ps1` |
+| NKP target release still on the Cluster annotation | `2.19.1` at `kvat.foodcity.com/nkp-target-release`. Not confirmed against the 2.19.0 bundles. |
+| Prism local user on the build scripts | `spadmin`. The password is outside git. No Delinea id was given for it. |
 
 The read-only role grants get, list, and watch on a fixed set of API groups. It does not grant access to Secrets. Kommander VirtualGroup objects are not in this repo; the 2.19.1 schema was not confirmed. The `oidc:` prefix is required for Dex groups.
 
-Platform defaults, not customer measurements: Prism `insecure: false`, Kubernetes API port 6443, kubelet and controller-manager `cloud-provider: external`, control-plane rollout `maxSurge: 1`, LDAP connector `enabled: false`. No GPU devices are declared.
+Recorded from the running builds: Prism `insecure: true` (`--insecure` on `nkp create`, and `NutanixCluster.spec.prismCentral.insecure`), boot type `uefi` on both machine templates, Kubernetes API port 6443, kubelet and controller-manager `cloud-provider: external`, control-plane rollout `maxSurge: 1`, LDAP connector `enabled: false`. No GPU devices are declared. Pod CIDR `192.168.0.0/16` and service CIDR `10.96.0.0/12` are set on the Cluster objects. The build scripts do not pass those two CIDRs, so they are not confirmed measurements.
 
 ## Placeholders and open items
 
@@ -97,7 +101,7 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | Item | Current value |
 |---|---|
 | Argo CD installation | TODO, no HelmRelease |
-| Management cluster name, VIP, subnet, size | unset; not copied from the NAI spec |
+| Argo CD / Cluster API host | unset. The three clusters are self-managed. No separate management cluster name, VIP, subnet, or size was recorded, and none was copied from the NAI spec. |
 | Kubernetes version | `v1.36.2` on control plane and workers |
 | Control-plane replica count and worker replica count | 3 and 4 |
 | vCPU sockets, vCPUs per socket, memory, system disk | control plane 4 x 1, 16Gi, 80Gi; workers 8 x 1, 32Gi, 80Gi |
@@ -121,16 +125,37 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | Delinea operator versus External Secrets | operator under evaluation |
 | Break-glass secret name and username | `breakglass` / `breakglass` |
 | NKPCluster CRD, including workspace namespace | confirm on 2.19.1; today it shares `kvat-<env>` |
-| Kubeconfig secret | name is set; NKP creates the secret, this repo does not |
+| Kubeconfig secret | git still says `nkp-<env>-kubeconfig`. Jump-host file is `/home/administrator/clusters/<cluster>.conf`. The Secret NKP created inside the cluster was not recorded. |
 | Ingress namespace, address, issuer | `kommander`, MetalLB `.11`, ClusterIssuer `kommander-ca` |
 | Ingress Application destination API server | each cluster API on port 6443, allowed by the AppProject |
 | AD attributes (`sAMAccountName`, `userPrincipalName`, `member`) | NKP's documented AD pattern; confirm with Food City. Nested groups are not configured |
-| Boot type (UEFI or legacy) | unset |
+| Boot type | `uefi` on both NutanixMachineTemplate objects |
 | Nutanix Files, projects, categories | unset |
 
 TODO on the group base DN: the supplied value repeats `OU=Accounts` and is likely a typo. It is recorded as given so it can be confirmed rather than silently rewritten.
 
 VLAN-to-environment mapping is applied from the running clusters: 520 `k8s-dev`, 515 `k8s-test`, and 510 `k8s-prod`, all on Prism Element `NTX-Production`. Do not copy VLAN 505, 154, or 525 from the NAI spec into these clusters.
+
+### Network values recorded by the build scripts
+
+These are `nkp create` and AHV IPAM inputs. They are not all fields on the Cluster API objects. Gateways `.1`, `.2`, and `.3` are Palo Alto addresses and are not assigned to VMs or to Kubernetes. The gateway in use is `.2`.
+
+| | dev `sup-k8s-dkc01` | test `sup-k8s-tkc01` | prod `sup-k8s-pkc01` |
+|---|---|---|---|
+| Source | `Test-DevCluster.ps1` | `Build-TestCluster.ps1` | `Build-ProdCluster.ps1` |
+| Subnet name | `k8s-dev` | `k8s-test` | `k8s-prod` |
+| VLAN | 520 | 515 | 510 |
+| Subnet UUID | not recorded | `317952a8-e156-4edf-ae9f-7071d2cbb41f` | `8dbb2a92-fc8c-48a5-9632-a47453bc3889` |
+| Subnet address | `10.150.120.2/23` in `test` | `10.150.114.0/23` | `10.150.110.0/23` |
+| Gateway | `10.150.120.2` | `10.150.115.2` | `10.150.110.2` |
+| API VIP | `10.150.120.10` | `10.150.115.10` | `10.150.110.10` |
+| MetalLB | `10.150.120.11-10.150.120.12` | `10.150.115.11-10.150.115.12` | `10.150.110.11-10.150.110.12` |
+| Bastion | `10.150.120.14` | `10.150.115.14` `SUP-NS-PLVTBST01` | `10.150.110.14` `SUP-NS-PLVPBST01` |
+| DHCP server | not recorded | `10.150.115.254` | `10.150.110.254` |
+| DHCP pool | not recorded | `10.150.115.20-10.150.115.249` | `10.150.110.20-10.150.110.249` |
+| DNS | not recorded | `10.1.4.116`, `10.1.4.118` | `10.1.4.116`, `10.1.4.118` |
+
+The machine templates select the subnet by name, which is what `nkp create` receives (`--control-plane-subnets` and `--worker-subnets`). The test and prod scripts pin IPAM updates to the subnet UUID so the ComputePLT subnet of the same name is left alone. Dev has no subnet UUID in this repo. The dev bastion hostname is not recorded.
 
 ## Validation
 
@@ -157,4 +182,4 @@ kustomize build argocd
 kustomize build .
 ```
 
-Each command exited 0. `overlays/dev`, `overlays/test`, and `overlays/prod` differ only by the environment name. The root render contains no `HelmRelease`, no `stringData`, and no Secret object.
+Each command exited 0. `overlays/dev`, `overlays/test`, and `overlays/prod` differ by the environment name and the running cluster name. The root render contains no `HelmRelease`, no `stringData`, and no Secret object. The cluster-name ConfigMap in each env component is `config.kubernetes.io/local-config` and is not part of the render.

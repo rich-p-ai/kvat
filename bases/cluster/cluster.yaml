@@ -1,7 +1,10 @@
 # Workload-cluster skeleton for Nutanix Kubernetes Platform.
-# NKP 2.19.1's CLI output is the authority for kubeadm files, pre-kubeadm
-# commands, and addons. Diff this object against that output before the first
-# sync and keep the result under Kustomize. Do not add a HelmRelease.
+# The base name nkp is only the Kustomize stem. Each overlay renames the
+# Cluster to the running name: sup-k8s-dkc01, sup-k8s-tkc01, or sup-k8s-pkc01.
+# Build-ProdCluster.ps1 and Build-TestCluster.ps1 used the NKP 2.19.0 air-gap
+# bundles. The annotation below is still the scaffold target 2.19.1; the repo
+# does not say which of those two versions should win. Diff this object
+# against the CLI output before the first sync. Do not add a HelmRelease.
 apiVersion: cluster.x-k8s.io/v1beta1
 kind: Cluster
 metadata:
