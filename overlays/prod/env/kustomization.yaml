@@ -1,12 +1,70 @@
-# Per-environment fill-in sheet for prod. Values match sup-k8s-pkc01.
-# Kustomize nameSuffix turns the base name nkp into nkp-prod.
+# Per-environment fill-in sheet for prod. Running cluster sup-k8s-pkc01.
+# nameSuffix keeps machine, secret, and kubeconfig object names on -prod and
+# gives nameReference a unique suffix when all three overlays render together.
+# A suffix cannot turn the base name nkp into sup-k8s-pkc01, so the generator
+# below replaces the Cluster, NutanixCluster, and NKPCluster names after that.
+# The ConfigMap is local-config and is not rendered.
+# Network source: Build-ProdCluster.ps1 (API 10.150.110.10, VLAN 510, subnet k8s-prod).
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 namespace: kvat-prod
 nameSuffix: -prod
 configurations:
   - kustomizeconfig.yaml
+configMapGenerator:
+  - name: cluster-name-prod
+    literals:
+      - name=sup-k8s-pkc01
+      - namespace=kvat-prod
+    options:
+      disableNameSuffixHash: true
+      annotations:
+        config.kubernetes.io/local-config: "true"
 replacements:
+  - source:
+      kind: ConfigMap
+      name: cluster-name-prod
+      fieldPath: data.name
+    targets:
+      - select:
+          kind: Cluster
+          name: nkp
+        fieldPaths:
+          - metadata.name
+          - spec.infrastructureRef.name
+      - select:
+          kind: NutanixCluster
+          name: nkp
+        fieldPaths:
+          - metadata.name
+      - select:
+          kind: NKPCluster
+          name: nkp
+        fieldPaths:
+          - metadata.name
+          - spec.capiClusterRef.name
+          - spec.kommanderCluster.spec.clusterRef.capiCluster.name
+      - select:
+          kind: MachineDeployment
+          name: nkp-workers
+        fieldPaths:
+          - spec.clusterName
+          - spec.template.spec.clusterName
+  - source:
+      kind: ConfigMap
+      name: cluster-name-prod
+      fieldPath: data.namespace
+    targets:
+      - select:
+          kind: Cluster
+          name: nkp
+        fieldPaths:
+          - spec.infrastructureRef.namespace
+      - select:
+          kind: NKPCluster
+          name: nkp
+        fieldPaths:
+          - spec.capiClusterRef.namespace
   - source:
       kind: Cluster
       name: nkp

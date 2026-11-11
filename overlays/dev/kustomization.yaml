@@ -8,4 +8,4 @@ labels:
   - includeSelectors: false
     pairs:
       kvat.foodcity.com/environment: dev
-      kvat.foodcity.com/cluster: nkp-dev
+      kvat.foodcity.com/cluster: sup-k8s-dkc01
