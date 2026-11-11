@@ -9,7 +9,7 @@ metadata:
 spec:
   description: KVAT Food City NKP. Git is the source of truth. Kustomize only.
   sourceRepos:
-    - REPLACE_ME
+    - https://github.com/rich-p-ai/kvat.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: argocd
