@@ -66,9 +66,11 @@ No Secret values are committed. Delinea ids are references:
 | `ldap-bind-secret` | `kommander` | 9138 | Dex bind password, key `password` |
 | `ldap-ca` | `kommander` | 9139 and 9140 | Dex LDAPS CA bundle |
 | `prism-credentials-<env>` | `kvat-<env>` | `REPLACE_ME` | NutanixCluster Prism Central credentials |
-| `delinea-eso-bootstrap` | `external-secrets` | `REPLACE_ME` | ClusterSecretStore auth, created out of band |
+| `delinea-eso-bootstrap` | `external-secrets` | `REPLACE_ME` | ClusterSecretStore password only, key `password`, created out of band |
 
 9138 is the LDAP bind account. It is not the Prism credential.
+
+`ClusterSecretStore` `delinea` authenticates as `ven_richard.sawyers` (`spec.provider.secretserver.username.value`). That is a temporary personal account. Replace it with a Food City Delinea service account. The request went to Nathaniel Hale and Chris Plemmons on 2026-11-11. The password is not in git. It stays in Secret `delinea-eso-bootstrap` in namespace `external-secrets`, key `password`.
 
 The active backend is External Secrets Operator (`ClusterSecretStore` `delinea`, provider `secretserver`). A Delinea Kubernetes operator is under evaluation. `bases/secrets/backends/delinea-operator/` holds a ConfigMap seam and no invented CRDs. Operator installation is a TODO. Do not add a HelmRelease for it. The name contract in `bases/secrets/contract/secret-name-contract.yaml` stays stable across that choice.
 
@@ -86,6 +88,7 @@ These are the shared engagement values. Cluster names, VIPs, and subnet details 
 | Group `Nutanix_NKP_ReadOnly` to read-only | `ClusterRole` `kvat-nkp-readonly` and its binding, subject `oidc:Nutanix_NKP_ReadOnly` |
 | Group base DN as supplied | Dex `groupSearch.baseDN` |
 | Delinea ids 9138, 9139, 9140 | ExternalSecret remote refs |
+| Delinea account username | `ven_richard.sawyers` on `ClusterSecretStore/delinea`. Temporary personal account, to be replaced by a Food City service account requested from Nathaniel Hale / Chris Plemmons on 2026-11-11. Password stays in `delinea-eso-bootstrap`. |
 | NKP bundles used to build test and prod | `nkp-v2.19.0` in `Build-TestCluster.ps1` and `Build-ProdCluster.ps1` |
 | NKP target release still on the Cluster annotation | `2.19.1` at `kvat.foodcity.com/nkp-target-release`. Not confirmed against the 2.19.0 bundles. |
 | Prism local user on the build scripts | `spadmin`. The password is outside git. No Delinea id was given for it. |
@@ -121,7 +124,8 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | LDAP group search base DN | `OU=SECURITY_GRP,OU=Groups,OU=Accounts,OU=Accounts,DC=foodcity,DC=com` |
 | Delinea property names for secrets 9138, 9139, 9140 | `REPLACE_ME` |
 | Dex CA key inside `ldap-ca` | `ca.crt`, confirm |
-| Delinea server URL and ESO bootstrap secret | `REPLACE_ME`, secret created out of band |
+| Delinea server URL | `REPLACE_ME` |
+| Delinea ESO bootstrap password | Secret `delinea-eso-bootstrap` key `password`, created out of band. Username is `ven_richard.sawyers`. Secret id is still `REPLACE_ME`. |
 | Delinea operator versus External Secrets | operator under evaluation |
 | Break-glass secret name and username | `breakglass` / `breakglass` |
 | NKPCluster CRD, including workspace namespace | confirm on 2.19.1; today it shares `kvat-<env>` |
