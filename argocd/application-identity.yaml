@@ -1,20 +1,51 @@
-# Manual sync. The LDAP connector is also spec.enabled=false until break-glass
-# login works. Do not turn on automated sync for this Application first.
+# Manual sync. One Application per cluster, so the Dex connector and RBAC
+# in bases/identity land on sup-k8s-dkc01, sup-k8s-tkc01, and sup-k8s-pkc01.
+# Which cluster hosts Argo CD is not recorded (REPLACE_ME). The API servers
+# below are the ones already recorded for these clusters. Argo CD must
+# already have a cluster Secret for each server. See README.
+# Sync wave 1 is after kvat-nkp-secrets (wave -1). Sync this set only after
+# ldap-ca and ldap-bind-secret exist on that cluster. No automated sync:
+# Nathaniel has not confirmed the LDAPS hostname on port 636.
 apiVersion: argoproj.io/v1alpha1
-kind: Application
+kind: ApplicationSet
 metadata:
   name: kvat-nkp-identity
   namespace: argocd
 spec:
-  project: kvat-nkp
-  source:
-    repoURL: https://github.com/rich-p-ai/kvat.git
-    targetRevision: main
-    path: bases/identity
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: kommander
-  syncPolicy:
-    syncOptions:
-      - ApplyOutOfSyncOnly=true
-      - CreateNamespace=false
+  generators:
+    - list:
+        elements:
+          - env: dev
+            namespace: kommander
+            server: https://10.150.120.10:6443
+            cluster: sup-k8s-dkc01
+          - env: test
+            namespace: kommander
+            server: https://10.150.115.10:6443
+            cluster: sup-k8s-tkc01
+          - env: prod
+            namespace: kommander
+            server: https://10.150.110.10:6443
+            cluster: sup-k8s-pkc01
+  template:
+    metadata:
+      name: "{{cluster}}-identity"
+      labels:
+        kvat.foodcity.com/environment: "{{env}}"
+        kvat.foodcity.com/component: identity
+        kvat.foodcity.com/cluster: "{{cluster}}"
+      annotations:
+        argocd.argoproj.io/sync-wave: "1"
+    spec:
+      project: kvat-nkp
+      source:
+        repoURL: https://github.com/rich-p-ai/kvat.git
+        targetRevision: main
+        path: bases/identity
+      destination:
+        server: "{{server}}"
+        namespace: "{{namespace}}"
+      syncPolicy:
+        syncOptions:
+          - ApplyOutOfSyncOnly=true
+          - CreateNamespace=false

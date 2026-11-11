@@ -11,6 +11,11 @@ kind: Connector
 metadata:
   name: foodcity-ldap
   namespace: kommander
+  annotations:
+    # After the secrets Application (wave -1) has produced ldap-ca and
+    # ldap-bind-secret. This wave only orders objects inside the identity
+    # Application. The connector stays disabled.
+    argocd.argoproj.io/sync-wave: "1"
 spec:
   enabled: false
   type: ldap
