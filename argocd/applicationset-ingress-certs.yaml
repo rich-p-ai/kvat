@@ -1,5 +1,5 @@
 # Ingress is already serving on each cluster's MetalLB address.
-# Automated sync stays off. Sync this set only when the certificate should be issued.
+# Sync stays manual. Sync this set only when the certificate should be issued.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:

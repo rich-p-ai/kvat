@@ -51,9 +51,9 @@ Before either set can sync, Argo CD needs a cluster Secret in namespace `argocd`
 | `sup-k8s-tkc01` | `https://10.150.115.10:6443` |
 | `sup-k8s-pkc01` | `https://10.150.110.10:6443` |
 
-`kvat-nkp-workload-clusters` is the only ApplicationSet with automated sync. `syncPolicy.automated.selfHeal` is `true`. `prune` is omitted, so a sync cannot delete a cluster. Identity, secrets, ingress certificates, and the app-of-apps stay manual. `CreateNamespace=false` because the workload namespaces and `external-secrets` are objects in git, and NKP creates `kommander`.
+Every Application and ApplicationSet is manual. None has `syncPolicy.automated`, and none has self-heal, until that is explicitly re-enabled. That includes `kvat-nkp-workload-clusters` (`sup-k8s-dkc01`, `sup-k8s-tkc01`, `sup-k8s-pkc01`), `kvat-nkp-identity`, `kvat-nkp-secrets`, `kvat-nkp-ingress-certs`, and `kvat-nkp-app-of-apps`. `prune` is omitted on the workload set, so a sync cannot delete a cluster. `CreateNamespace=false` because the workload namespaces and `external-secrets` are objects in git, and NKP creates `kommander`.
 
-Identity sync stays manual until Nathaniel Hale confirms the LDAPS hostname on port 636. The generated Applications are `<cluster>-identity` (`sup-k8s-dkc01-identity`, `sup-k8s-tkc01-identity`, `sup-k8s-pkc01-identity`). They carry the Dex connector. `<cluster>-secrets` carries `ClusterSecretStore` `delinea` and ExternalSecrets `ldap-bind` and `ldap-ca` (Delinea 9138, 9139, and 9140). Neither ApplicationSet has `syncPolicy.automated`. Those objects are not in the auto-synced workload ApplicationSet. The workload Applications keep automated sync with `selfHeal: true`.
+Identity sync stays manual until Nathaniel Hale confirms the LDAPS hostname on port 636. The generated Applications are `<cluster>-identity` (`sup-k8s-dkc01-identity`, `sup-k8s-tkc01-identity`, `sup-k8s-pkc01-identity`). They carry the Dex connector. `<cluster>-secrets` carries `ClusterSecretStore` `delinea` and ExternalSecrets `ldap-bind` and `ldap-ca` (Delinea 9138, 9139, and 9140). The workload Applications are manual as well.
 
 Sync the secrets Applications before the identity Applications. `argocd.argoproj.io/sync-wave` is `-1` on each secrets Application and `1` on each identity Application, so an app-of-apps sync creates the secrets Applications first. Inside `bases/secrets`, the `external-secrets` Namespace is wave `-2`, `ClusterSecretStore` `delinea` is wave `-1`, and ExternalSecrets `ldap-bind` and `ldap-ca` are wave `0`. The Dex connector is wave `1`. That last wave only orders objects inside the identity Application. It does not sync the secrets Application for you.
 
@@ -68,10 +68,10 @@ The ApplicationSet list generator uses `{{env}}`, `{{namespace}}`, `{{cluster}}`
 1. The three workload clusters already exist and were built self-managed. A separate management cluster is not named in this repo. Argo CD's host is still an open decision.
 2. Confirm break-glass login. The password stays out of git. `bases/identity/break-glass-contract.yaml` records the secret name and username `breakglass`.
 3. Install Argo CD. Apply `argocd/app-of-apps.yaml` once. That root Application stays manual.
-4. Replace every `REPLACE_ME` the workload overlays still need, and diff the cluster skeleton against the NKP CLI output, before the app-of-apps sync. After that sync, `kvat-nkp-workload-clusters` reconciles `sup-k8s-dkc01`, `sup-k8s-tkc01`, and `sup-k8s-pkc01` and those Applications self-heal. `prune` is off. Do not sync until the skeleton matches the clusters that are already running, or the sync can create a second set of Cluster API objects.
+4. Replace every `REPLACE_ME` the workload overlays still need, and diff the cluster skeleton against the NKP CLI output, before the app-of-apps sync. Then sync `sup-k8s-dkc01`, `sup-k8s-tkc01`, and `sup-k8s-pkc01` by hand. They do not auto-sync and do not self-heal. `prune` is off. Do not sync until the skeleton matches the clusters that are already running, or the sync can create a second set of Cluster API objects.
 5. On each cluster, install External Secrets Operator and the Delinea provider first. Register the Argo CD cluster Secret for that API. Then sync `<cluster>-secrets` by hand. Do not sync `<cluster>-identity` until `ldap-ca` and `ldap-bind-secret` exist. Neither ApplicationSet auto-syncs. Identity stays manual until Nathaniel Hale confirms the LDAPS hostname on port 636.
 6. Set `bases/identity/dex-ldap-connector.yaml` `spec.enabled` to `true` only after that hostname is confirmed, then sync `<cluster>-identity` by hand.
-7. Ingress addresses and API servers are already filled. Sync the ingress Application by hand when the certificate should be issued. Automated sync stays off.
+7. Ingress addresses and API servers are already filled. Sync the ingress Applications by hand when the certificate should be issued. Every app stays manual.
 
 ## Secrets
 
