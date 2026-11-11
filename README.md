@@ -106,7 +106,7 @@ These are the shared engagement values. Cluster names, VIPs, and subnet details 
 | Prism Central `10.0.7.40:9440` | `NutanixCluster.spec.prismCentral` |
 | Prism Element cluster `NTX-Production` | both `NutanixMachineTemplate` objects, `spec.template.spec.cluster.name` |
 | LDAPS port 636 | Dex connector host suffix |
-| Domain controllers `SUP-AP-PWVDC05`, `SUP-AP-PWVDC04`, `SUP-AP-PWVDC12` in `foodcity.com` | comment on the connector; the host FQDN is `REPLACE_ME` |
+| Domain controllers | Primary `SUP-AP-PWVDC05.foodcity.com` is Dex `spec.ldap.host` on port 636. Secondary `SUP-AP-PWVDC04.foodcity.com`. Tertiary `SUP-AP-PWVDC12` (`foodcity.com`). From Nathaniel Hale, 2026-11-10. Port 636 from the cluster subnets is still unconfirmed. |
 | Group `Nutanix_NKP_Admins` to admin | `ClusterRoleBinding` `kvat-nkp-admins`, subject `oidc:Nutanix_NKP_Admins`, role `cluster-admin` |
 | Group `Nutanix_NKP_ReadOnly` to read-only | `ClusterRole` `kvat-nkp-readonly` and its binding, subject `oidc:Nutanix_NKP_ReadOnly` |
 | Group base DN as supplied | Dex `groupSearch.baseDN` |
@@ -142,7 +142,7 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | Prism Central TLS trust bundle | unset; no Delinea id was given |
 | Prism credential Delinea id and field names | `REPLACE_ME` |
 | CAPX credentials JSON document | template only; confirm against the provider in NKP 2.19.1 |
-| LDAP host FQDN or VIP | `REPLACE_ME`. Dex accepts one host |
+| LDAP host FQDN or VIP | `SUP-AP-PWVDC05.foodcity.com:636`. Dex takes one host, so the primary is used. Secondary `SUP-AP-PWVDC04.foodcity.com`. Tertiary `SUP-AP-PWVDC12` (`foodcity.com`). Port 636 from the cluster subnets is still unconfirmed. |
 | LDAP bind DN | `REPLACE_ME` |
 | LDAP user search base DN | `OU=Information Services,OU=Corporate Accounts,OU=Accounts,DC=foodcity,DC=com` on Dex `userSearch.baseDN`. From Nathaniel Hale, 2026-11-10. |
 | LDAP group search base DN | `OU=SECURITY_GRP,OU=Groups,OU=Accounts,OU=Accounts,DC=foodcity,DC=com` |
