@@ -11,6 +11,8 @@ Those clusters were built self-managed and air-gapped. `Build-ProdCluster.ps1` a
 ```
 kustomization.yaml                 # local render of every package; Argo CD does not use it
 argocd/                            # AppProject, app-of-apps, ApplicationSets
+  git-repo.yaml                    # the one place the Git repo URL is set (local-config)
+  repo-creds-contract.yaml         # GitHub App repo-creds shape, no secret (local-config)
 bases/cluster/                     # CAPI + Nutanix + NKPCluster skeleton
 bases/identity/                    # Dex LDAP connector, RBAC, break-glass contract
 bases/secrets/                     # secret-name contract and Delinea seam
@@ -59,7 +61,9 @@ Sync the secrets Applications before the identity Applications. `argocd.argoproj
 
 External Secrets Operator (`external-secrets.io/v1` CRDs) and the Delinea `secretserver` provider must already be installed on each cluster before `<cluster>-secrets` is synced. Sync `<cluster>-identity` only after Secrets `ldap-ca` and `ldap-bind-secret` exist in namespace `kommander` on that cluster. The connector stays `spec.enabled: false`.
 
-`repoURL` and the AppProject `sourceRepos` entry are both `https://github.com/rich-p-ai/kvat.git`. `targetRevision` is `main`.
+`repoURL` and the AppProject `sourceRepos` entry come from one file, `argocd/git-repo.yaml`. Its value is `https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git` until the repo moves to the Food City GitHub org. The replacements in `argocd/kustomization.yaml` copy it into every Application, every ApplicationSet, and the AppProject. `targetRevision` is `main`, set in the same file. See `MOVE.md` for the cutover.
+
+Argo CD reaches the repo with a GitHub App (created by Food City). The repo-creds Secret is created out of band in namespace `argocd`, with the private key from Delinea. `argocd/repo-creds-contract.yaml` records its shape with `REPLACE_ME` values. It is `config.kubernetes.io/local-config`, so it is not rendered or applied.
 
 The ApplicationSet list generator uses `{{env}}`, `{{namespace}}`, `{{cluster}}`, and, for ingress, `{{server}}`. If the installed Argo CD requires Go templates, set `spec.goTemplate: true` and change the markers to `{{.env}}`, `{{.namespace}}`, `{{.cluster}}`, and `{{.server}}`.
 
@@ -67,7 +71,7 @@ The ApplicationSet list generator uses `{{env}}`, `{{namespace}}`, `{{cluster}}`
 
 1. The three workload clusters already exist and were built self-managed. A separate management cluster is not named in this repo. Argo CD's host is still an open decision.
 2. Confirm break-glass login. The password stays out of git. `bases/identity/break-glass-contract.yaml` records the secret name and username `breakglass`.
-3. Install Argo CD. Apply `argocd/app-of-apps.yaml` once. That root Application stays manual.
+3. Install Argo CD. Set the repo URL in `argocd/git-repo.yaml` and add the repo-creds Secret (see `MOVE.md`). Apply `argocd/app-of-apps.yaml` once. That root Application stays manual.
 4. Replace every `REPLACE_ME` the workload overlays still need, and diff the cluster skeleton against the NKP CLI output, before the app-of-apps sync. Then sync `sup-k8s-dkc01`, `sup-k8s-tkc01`, and `sup-k8s-pkc01` by hand. They do not auto-sync and do not self-heal. `prune` is off. Do not sync until the skeleton matches the clusters that are already running, or the sync can create a second set of Cluster API objects.
 5. On each cluster, install External Secrets Operator and the Delinea provider first. Register the Argo CD cluster Secret for that API. Then sync `<cluster>-secrets` by hand. Do not sync `<cluster>-identity` until `ldap-ca` and `ldap-bind-secret` exist. Neither ApplicationSet auto-syncs. Identity stays manual. The LDAPS host is confirmed; port 636 reachability from the cluster subnets is not. The connector stays `spec.enabled: false`.
 6. Set `bases/identity/dex-ldap-connector.yaml` `spec.enabled` to `true` only after port 636 reachability is confirmed and Nathaniel confirms the inferred bind DN, then sync `<cluster>-identity` by hand.
@@ -129,6 +133,8 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | Item | Current value |
 |---|---|
 | Argo CD installation | TODO, no HelmRelease |
+| Git repo URL | `https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git` in `argocd/git-repo.yaml`. Target org and repo name not known yet. See `MOVE.md`. |
+| Argo CD GitHub App repo credential | `githubAppID`, `githubAppInstallationID`, private key, and its Delinea id are `REPLACE_ME` in `argocd/repo-creds-contract.yaml`. Secret created out of band. |
 | Argo CD / Cluster API host | unset. The three clusters are self-managed. No separate management cluster name, VIP, subnet, or size was recorded, and none was copied from the NAI spec. |
 | Kubernetes version | `v1.36.2` on control plane and workers |
 | Control-plane replica count and worker replica count | 3 and 4 |
