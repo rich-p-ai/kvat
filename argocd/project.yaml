@@ -2,6 +2,7 @@
 # external-secrets on each recorded cluster API. Identity and secrets
 # Applications use those three servers. The credential that lets Argo CD
 # reach each server is an out-of-band cluster Secret, not an object in git.
+# repoURL and targetRevision are set from argocd/git-repo.yaml at render time.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -10,7 +11,7 @@ metadata:
 spec:
   description: KVAT Food City NKP. Git is the source of truth. Kustomize only.
   sourceRepos:
-    - https://github.com/rich-p-ai/kvat.git
+    - https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: argocd
