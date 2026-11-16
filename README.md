@@ -11,6 +11,8 @@ Those clusters were built self-managed and air-gapped. `Build-ProdCluster.ps1` a
 ```
 kustomization.yaml                 # local render of every package; Argo CD does not use it
 argocd/                            # AppProject, app-of-apps, ApplicationSets
+  git-repo.yaml                    # the one place the Git repo URL is set (local-config)
+  repo-creds-contract.yaml         # GitHub App repo-creds shape, no secret (local-config)
 bases/cluster/                     # CAPI + Nutanix + NKPCluster skeleton
 bases/identity/                    # Dex LDAP connector, RBAC, break-glass contract
 bases/secrets/                     # secret-name contract and Delinea seam
@@ -53,13 +55,15 @@ Before either set can sync, Argo CD needs a cluster Secret in namespace `argocd`
 
 Every Application and ApplicationSet is manual. None has `syncPolicy.automated`, and none has self-heal, until that is explicitly re-enabled. That includes `kvat-nkp-workload-clusters` (`sup-k8s-dkc01`, `sup-k8s-tkc01`, `sup-k8s-pkc01`), `kvat-nkp-identity`, `kvat-nkp-secrets`, `kvat-nkp-ingress-certs`, and `kvat-nkp-app-of-apps`. `prune` is omitted on the workload set, so a sync cannot delete a cluster. `CreateNamespace=false` because the workload namespaces and `external-secrets` are objects in git, and NKP creates `kommander`.
 
-Identity sync stays manual until Nathaniel Hale confirms the LDAPS hostname on port 636. The generated Applications are `<cluster>-identity` (`sup-k8s-dkc01-identity`, `sup-k8s-tkc01-identity`, `sup-k8s-pkc01-identity`). They carry the Dex connector. `<cluster>-secrets` carries `ClusterSecretStore` `delinea` and ExternalSecrets `ldap-bind` and `ldap-ca` (Delinea 9138, 9139, and 9140). The workload Applications are manual as well.
+Identity sync stays manual. Nathaniel Hale confirmed the LDAPS host `SUP-AP-PWVDC05.foodcity.com` on port 636 in his 2026-11-11 reply. Port 636 reachability from the cluster subnets is still unconfirmed. The connector stays `spec.enabled: false`. The generated Applications are `<cluster>-identity` (`sup-k8s-dkc01-identity`, `sup-k8s-tkc01-identity`, `sup-k8s-pkc01-identity`). They carry the Dex connector. `<cluster>-secrets` carries `ClusterSecretStore` `delinea` and ExternalSecrets `ldap-bind` and `ldap-ca` (Delinea 9138, 9139, and 9140). The workload Applications are manual as well.
 
 Sync the secrets Applications before the identity Applications. `argocd.argoproj.io/sync-wave` is `-1` on each secrets Application and `1` on each identity Application, so an app-of-apps sync creates the secrets Applications first. Inside `bases/secrets`, the `external-secrets` Namespace is wave `-2`, `ClusterSecretStore` `delinea` is wave `-1`, and ExternalSecrets `ldap-bind` and `ldap-ca` are wave `0`. The Dex connector is wave `1`. That last wave only orders objects inside the identity Application. It does not sync the secrets Application for you.
 
 External Secrets Operator (`external-secrets.io/v1` CRDs) and the Delinea `secretserver` provider must already be installed on each cluster before `<cluster>-secrets` is synced. Sync `<cluster>-identity` only after Secrets `ldap-ca` and `ldap-bind-secret` exist in namespace `kommander` on that cluster. The connector stays `spec.enabled: false`.
 
-`repoURL` and the AppProject `sourceRepos` entry are both `https://github.com/rich-p-ai/kvat.git`. `targetRevision` is `main`.
+`repoURL` and the AppProject `sourceRepos` entry come from one file, `argocd/git-repo.yaml`. Its value is `https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git` until the repo moves to the Food City GitHub org. The replacements in `argocd/kustomization.yaml` copy it into every Application, every ApplicationSet, and the AppProject. `targetRevision` is `main`, set in the same file. See `MOVE.md` for the cutover.
+
+Argo CD reaches the repo with a GitHub App (created by Food City). The repo-creds Secret is created out of band in namespace `argocd`, with the private key from Delinea. `argocd/repo-creds-contract.yaml` records its shape with `REPLACE_ME` values. It is `config.kubernetes.io/local-config`, so it is not rendered or applied.
 
 The ApplicationSet list generator uses `{{env}}`, `{{namespace}}`, `{{cluster}}`, and, for ingress, `{{server}}`. If the installed Argo CD requires Go templates, set `spec.goTemplate: true` and change the markers to `{{.env}}`, `{{.namespace}}`, `{{.cluster}}`, and `{{.server}}`.
 
@@ -67,10 +71,10 @@ The ApplicationSet list generator uses `{{env}}`, `{{namespace}}`, `{{cluster}}`
 
 1. The three workload clusters already exist and were built self-managed. A separate management cluster is not named in this repo. Argo CD's host is still an open decision.
 2. Confirm break-glass login. The password stays out of git. `bases/identity/break-glass-contract.yaml` records the secret name and username `breakglass`.
-3. Install Argo CD. Apply `argocd/app-of-apps.yaml` once. That root Application stays manual.
+3. Install Argo CD. Set the repo URL in `argocd/git-repo.yaml` and add the repo-creds Secret (see `MOVE.md`). Apply `argocd/app-of-apps.yaml` once. That root Application stays manual.
 4. Replace every `REPLACE_ME` the workload overlays still need, and diff the cluster skeleton against the NKP CLI output, before the app-of-apps sync. Then sync `sup-k8s-dkc01`, `sup-k8s-tkc01`, and `sup-k8s-pkc01` by hand. They do not auto-sync and do not self-heal. `prune` is off. Do not sync until the skeleton matches the clusters that are already running, or the sync can create a second set of Cluster API objects.
-5. On each cluster, install External Secrets Operator and the Delinea provider first. Register the Argo CD cluster Secret for that API. Then sync `<cluster>-secrets` by hand. Do not sync `<cluster>-identity` until `ldap-ca` and `ldap-bind-secret` exist. Neither ApplicationSet auto-syncs. Identity stays manual until Nathaniel Hale confirms the LDAPS hostname on port 636.
-6. Set `bases/identity/dex-ldap-connector.yaml` `spec.enabled` to `true` only after that hostname is confirmed, then sync `<cluster>-identity` by hand.
+5. On each cluster, install External Secrets Operator and the Delinea provider first. Register the Argo CD cluster Secret for that API. Then sync `<cluster>-secrets` by hand. Do not sync `<cluster>-identity` until `ldap-ca` and `ldap-bind-secret` exist. Neither ApplicationSet auto-syncs. Identity stays manual. The LDAPS host is confirmed; port 636 reachability from the cluster subnets is not. The connector stays `spec.enabled: false`.
+6. Set `bases/identity/dex-ldap-connector.yaml` `spec.enabled` to `true` only after port 636 reachability is confirmed and Nathaniel confirms the inferred bind DN, then sync `<cluster>-identity` by hand.
 7. Ingress addresses and API servers are already filled. Sync the ingress Applications by hand when the certificate should be issued. Every app stays manual.
 
 ## Secrets
@@ -82,7 +86,8 @@ No Secret values are committed. Delinea ids are references:
 | `ldap-bind-secret` | `kommander` | 9138 | Dex bind password, key `password` |
 | `ldap-ca` | `kommander` | 9139 and 9140 | Dex LDAPS root CA. Food City PKI, not Quantum. |
 | `prism-credentials-sup-k8s-dkc01`, `prism-credentials-sup-k8s-tkc01`, `prism-credentials-sup-k8s-pkc01` | `kvat-dev`, `kvat-test`, `kvat-prod` | `REPLACE_ME` | NutanixCluster Prism Central credentials |
-| `delinea-eso-bootstrap` | `external-secrets` | `REPLACE_ME` | ClusterSecretStore password only, key `password`, created out of band |
+| `delinea-eso-bootstrap` | `external-secrets` | 9135 | ClusterSecretStore password only, key `password`, created out of band from Delinea 9135. Username is `REPLACE_ME`. |
+| (documented only) | `kommander` | 9136 | Break-glass account, from Nathaniel Hale on 2026-11-11. No ExternalSecret. |
 
 9138 is the LDAP bind account. It is not the Prism credential.
 
@@ -93,7 +98,7 @@ No Secret values are committed. Delinea ids are references:
 
 Those are the PKI certificates Food City uses for LDAPS. The Delinea property name on each secret is `REPLACE_ME`. The links are the UI paths, so `ClusterSecretStore` `serverURL` is still `REPLACE_ME`.
 
-`ClusterSecretStore` `delinea` authenticates as `ven_richard.sawyers` (`spec.provider.secretserver.username.value`). That is a temporary personal account. Replace it with a Food City Delinea service account. The request went to Nathaniel Hale and Chris Plemmons on 2026-11-11. The password is not in git. It stays in Secret `delinea-eso-bootstrap` in namespace `external-secrets`, key `password`.
+`ClusterSecretStore` `delinea` authenticates with the Food City Delinea service account in Delinea secret 9135 (`https://foodcity.delinea.app/view/vault/secrets/9135/general`). Nathaniel Hale named that secret on 2026-11-11 as the replacement for `ven_richard.sawyers`. He did not name the username, so `spec.provider.secretserver.username.value` is `REPLACE_ME`. The password is not in git. It stays in Secret `delinea-eso-bootstrap` in namespace `external-secrets`, key `password`, created out of band from 9135. There is no ExternalSecret for 9135, because the store cannot fetch its own bootstrap credential.
 
 The active backend is External Secrets Operator (`ClusterSecretStore` `delinea`, provider `secretserver`). A Delinea Kubernetes operator is under evaluation. `bases/secrets/backends/delinea-operator/` holds a ConfigMap seam and no invented CRDs. Operator installation is a TODO. Do not add a HelmRelease for it. The name contract in `bases/secrets/contract/secret-name-contract.yaml` stays stable across that choice.
 
@@ -109,10 +114,10 @@ These are the shared engagement values. Cluster names, VIPs, and subnet details 
 | Domain controllers | Primary `SUP-AP-PWVDC05.foodcity.com` is Dex `spec.ldap.host` on port 636. Secondary `SUP-AP-PWVDC04.foodcity.com`. Tertiary `SUP-AP-PWVDC12` (`foodcity.com`). From Nathaniel Hale, 2026-11-10. Port 636 from the cluster subnets is still unconfirmed. |
 | Group `Nutanix_NKP_Admins` to admin | `ClusterRoleBinding` `kvat-nkp-admins`, subject `oidc:Nutanix_NKP_Admins`, role `cluster-admin` |
 | Group `Nutanix_NKP_ReadOnly` to read-only | `ClusterRole` `kvat-nkp-readonly` and its binding, subject `oidc:Nutanix_NKP_ReadOnly` |
-| Group base DN as supplied | Dex `groupSearch.baseDN` |
+| Group base DN | `OU=SECURITY_GRP,OU=Groups,OU=Accounts,DC=foodcity,DC=com` on Dex `groupSearch.baseDN`. From Nathaniel Hale's 2026-11-11 reply, labeled "the corrected info". |
 | AD user search base DN | `OU=Information Services,OU=Corporate Accounts,OU=Accounts,DC=foodcity,DC=com` on Dex `userSearch.baseDN`. From Nathaniel Hale, 2026-11-10. |
-| Delinea ids 9138, 9139, 9140 | ExternalSecret remote refs |
-| Delinea account username | `ven_richard.sawyers` on `ClusterSecretStore/delinea`. Temporary personal account, to be replaced by a Food City service account requested from Nathaniel Hale / Chris Plemmons on 2026-11-11. Password stays in `delinea-eso-bootstrap`. |
+| Delinea ids 9138, 9139, 9140 | ExternalSecret remote refs. 9135 is the ESO bootstrap service account, created out of band. 9136 is the break-glass account, documented only. |
+| Delinea account username | `REPLACE_ME` on `ClusterSecretStore/delinea`. The service account is Delinea 9135, named by Nathaniel Hale on 2026-11-11 as the replacement for `ven_richard.sawyers`. The username was not in that email. Password stays in `delinea-eso-bootstrap`. |
 | NKP bundles used to build test and prod | `nkp-v2.19.0` in `Build-TestCluster.ps1` and `Build-ProdCluster.ps1` |
 | NKP target release still on the Cluster annotation | `2.19.1` at `kvat.foodcity.com/nkp-target-release`. Not confirmed against the 2.19.0 bundles. |
 | Prism local user on the build scripts | `spadmin`. The password is outside git. No Delinea id was given for it. |
@@ -128,6 +133,8 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | Item | Current value |
 |---|---|
 | Argo CD installation | TODO, no HelmRelease |
+| Git repo URL | `https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git` in `argocd/git-repo.yaml`. Target org and repo name not known yet. See `MOVE.md`. |
+| Argo CD GitHub App repo credential | `githubAppID`, `githubAppInstallationID`, private key, and its Delinea id are `REPLACE_ME` in `argocd/repo-creds-contract.yaml`. Secret created out of band. |
 | Argo CD / Cluster API host | unset. The three clusters are self-managed. No separate management cluster name, VIP, subnet, or size was recorded, and none was copied from the NAI spec. |
 | Kubernetes version | `v1.36.2` on control plane and workers |
 | Control-plane replica count and worker replica count | 3 and 4 |
@@ -140,18 +147,18 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | MetalLB / service load-balancer range | `.11-.12` on each environment prefix |
 | CSI storage container | `k8s-volumes` |
 | Prism Central TLS trust bundle | unset; no Delinea id was given |
-| Prism credential Delinea id and field names | `REPLACE_ME` |
+| Prism credential Delinea id and field names | `REPLACE_ME`. Nathaniel Hale asked what this credential is for on 2026-11-11, so the id was not provided. |
 | CAPX credentials JSON document | template only; confirm against the provider in NKP 2.19.1 |
 | LDAP host FQDN or VIP | `SUP-AP-PWVDC05.foodcity.com:636`. Dex takes one host, so the primary is used. Secondary `SUP-AP-PWVDC04.foodcity.com`. Tertiary `SUP-AP-PWVDC12` (`foodcity.com`). Port 636 from the cluster subnets is still unconfirmed. |
-| LDAP bind DN | `REPLACE_ME` |
+| LDAP bind DN | `CN=NKP_LDAP,OU=LDAP,OU=Service Accounts,OU=Accounts,DC=foodcity,DC=com`. Derived from the AD path `foodcity.com/Accounts/Service Accounts/LDAP/NKP_LDAP` in Nathaniel Hale's 2026-11-11 reply. That path is not a DN. The inferred DN needs his confirmation. |
 | LDAP user search base DN | `OU=Information Services,OU=Corporate Accounts,OU=Accounts,DC=foodcity,DC=com` on Dex `userSearch.baseDN`. From Nathaniel Hale, 2026-11-10. |
-| LDAP group search base DN | `OU=SECURITY_GRP,OU=Groups,OU=Accounts,OU=Accounts,DC=foodcity,DC=com` |
+| LDAP group search base DN | `OU=SECURITY_GRP,OU=Groups,OU=Accounts,DC=foodcity,DC=com`. From Nathaniel Hale's 2026-11-11 "corrected info", which dropped the extra `OU=Accounts` from the 2026-11-10 value. |
 | Delinea property names for secrets 9138, 9139, 9140 | `REPLACE_ME`. 9139 and 9140 are the Food City LDAPS PKI certs. The property that holds the PEM was not in the 2026-11-10 email. |
 | Dex CA key inside `ldap-ca` | `ca.crt`, confirm. The connector references the Secret by name only. |
 | Delinea server URL | `REPLACE_ME`. The vault UI host in the CA links is `foodcity.delinea.app`. |
-| Delinea ESO bootstrap password | Secret `delinea-eso-bootstrap` key `password`, created out of band. Username is `ven_richard.sawyers`. Secret id is still `REPLACE_ME`. |
+| Delinea ESO bootstrap password | Secret `delinea-eso-bootstrap` key `password`, created out of band from Delinea 9135 (`https://foodcity.delinea.app/view/vault/secrets/9135/general`). Username is `REPLACE_ME`; it was not named in the 2026-11-11 email. |
 | Delinea operator versus External Secrets | operator under evaluation |
-| Break-glass secret name and username | `breakglass` / `breakglass` |
+| Break-glass secret name and username | `breakglass` / `breakglass`. Delinea 9136 is the "Secret for Break Glass Account" (`https://foodcity.delinea.app/view/vault/secrets/9136/general`), from Nathaniel Hale on 2026-11-11. Documented only; no ExternalSecret. |
 | NKPCluster CRD, including workspace namespace | confirm on 2.19.1; today it shares `kvat-<env>` |
 | Kubeconfig secret | git says `<cluster>-kubeconfig`. Jump-host file is `/home/administrator/clusters/<cluster>.conf`. The Secret NKP created inside the cluster was not recorded. |
 | Ingress namespace, address, issuer | `kommander`, MetalLB `.11`, ClusterIssuer `kommander-ca` |
@@ -160,7 +167,7 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | Boot type | `uefi` on both NutanixMachineTemplate objects |
 | Nutanix Files, projects, categories | unset |
 
-TODO on the group base DN: the supplied value repeats `OU=Accounts` and is likely a typo. It is recorded as given so it can be confirmed rather than silently rewritten.
+The 2026-11-10 group base DN repeated `OU=Accounts`. Nathaniel Hale's 2026-11-11 reply gave the corrected DN `OU=SECURITY_GRP,OU=Groups,OU=Accounts,DC=foodcity,DC=com`.
 
 VLAN-to-environment mapping is applied from the running clusters: 520 `k8s-dev`, 515 `k8s-test`, and 510 `k8s-prod`, all on Prism Element `NTX-Production`. Do not copy VLAN 505, 154, or 525 from the NAI spec into these clusters.
 

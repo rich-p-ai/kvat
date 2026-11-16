@@ -1,5 +1,6 @@
 # Ingress is already serving on each cluster's MetalLB address.
 # Sync stays manual. Sync this set only when the certificate should be issued.
+# repoURL and targetRevision are set from argocd/git-repo.yaml at render time.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -32,7 +33,7 @@ spec:
     spec:
       project: kvat-nkp
       source:
-        repoURL: https://github.com/rich-p-ai/kvat.git
+        repoURL: https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git
         targetRevision: main
         path: "overlays/{{env}}/ingress"
       destination:
