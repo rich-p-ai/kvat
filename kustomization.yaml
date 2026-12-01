@@ -12,4 +12,6 @@ resources:
   - overlays/prod/ingress
   - bases/identity
   - bases/secrets
+  - bases/day2/cohesity
+  - bases/day2/catalog
   - argocd

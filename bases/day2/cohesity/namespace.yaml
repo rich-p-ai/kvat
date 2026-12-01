@@ -1,0 +1,11 @@
+# Day-2 namespace for the Cohesity Kubernetes operator.
+# NKP creates kommander. This namespace is in git so the ApplicationSet
+# can keep CreateNamespace=false.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cohesity-system
+  labels:
+    app.kubernetes.io/name: cohesity-operator
+    app.kubernetes.io/part-of: kvat-nkp
+    kvat.foodcity.com/component: day2

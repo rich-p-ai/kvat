@@ -11,6 +11,8 @@ resources:
   - application-argocd-sso.yaml
   - application-secrets.yaml
   - applicationset-ingress-certs.yaml
+  - application-day2.yaml
+  - application-day2-catalog.yaml
 labels:
   - includeSelectors: false
     pairs:

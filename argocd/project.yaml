@@ -38,6 +38,18 @@ spec:
       namespace: external-secrets
     - server: https://10.150.110.10:6443
       namespace: external-secrets
+    - server: https://kubernetes.default.svc
+      namespace: cohesity-system
+    - server: https://10.150.115.10:6443
+      namespace: cohesity-system
+    - server: https://10.150.110.10:6443
+      namespace: cohesity-system
+    - server: https://kubernetes.default.svc
+      namespace: kommander-default-workspace
+    - server: https://10.150.115.10:6443
+      namespace: kommander-default-workspace
+    - server: https://10.150.110.10:6443
+      namespace: kommander-default-workspace
   clusterResourceWhitelist:
     - group: "*"
       kind: "*"

@@ -1,0 +1,22 @@
+# Workspace day-2 catalog apps. The spec is the same on dev, test, and prod.
+# Kommander installs the chart from the ClusterApp. This directory does not
+# contain a HelmRelease. NKP already created kommander-default-workspace.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kommander-default-workspace
+resources:
+  - cert-manager.yaml
+  - external-secrets.yaml
+  - gatekeeper.yaml
+  - gateway-api-crds.yaml
+  - karma-traefik.yaml
+  - kommander-flux.yaml
+  - prometheus-thanos-traefik.yaml
+  - reloader.yaml
+  - traefik.yaml
+labels:
+  - includeSelectors: false
+    pairs:
+      app.kubernetes.io/managed-by: kustomize
+      app.kubernetes.io/part-of: kvat-nkp
+      kvat.foodcity.com/component: day2

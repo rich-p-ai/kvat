@@ -1,0 +1,45 @@
+# Manual sync from Argo CD. The GitHub Actions pipeline on main syncs the
+# generated Applications after kvat-nkp-app-of-apps. One Application per
+# cluster, same path, different API server. Dev uses the in-cluster API.
+# repoURL and targetRevision are set from argocd/git-repo.yaml at render time.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kvat-nkp-day2-catalog
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            server: https://kubernetes.default.svc
+            cluster: sup-k8s-dkc01
+          - env: test
+            server: https://10.150.115.10:6443
+            cluster: sup-k8s-tkc01
+          - env: prod
+            server: https://10.150.110.10:6443
+            cluster: sup-k8s-pkc01
+  template:
+    metadata:
+      name: "{{cluster}}-day2-catalog"
+      labels:
+        kvat.foodcity.com/environment: "{{env}}"
+        kvat.foodcity.com/component: day2
+        kvat.foodcity.com/cluster: "{{cluster}}"
+      annotations:
+        argocd.argoproj.io/sync-wave: "-2"
+    spec:
+      project: kvat-nkp
+      source:
+        repoURL: https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git
+        targetRevision: main
+        path: bases/day2/catalog
+      destination:
+        server: "{{server}}"
+        namespace: kommander-default-workspace
+      syncPolicy:
+        syncOptions:
+          - ApplyOutOfSyncOnly=true
+          - CreateNamespace=false
+          - ServerSideApply=true

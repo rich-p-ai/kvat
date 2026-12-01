@@ -5,3 +5,5 @@ resources:
   - identity
   - secrets
   - ingress-certs
+  - day2/cohesity
+  - day2/catalog

@@ -1,0 +1,36 @@
+# Cohesity day-2 registration. Argo CD applies this directory.
+# The NKP catalog has no Cohesity ClusterApp. Cohesity does not publish
+# netbackupkops-helm-chart or the datamover image. Helios installs Velero
+# and the datamover after the cluster is registered with the token from
+# Secret cohesity-token. The cluster is not air-gapped, so those pods can
+# pull images. This file does not invent an AppDeployment or a HelmRelease.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cohesity-operator-contract
+  namespace: cohesity-system
+  labels:
+    app.kubernetes.io/name: cohesity-operator
+    app.kubernetes.io/part-of: kvat-nkp
+    kvat.foodcity.com/component: day2
+data:
+  status: registration-account
+  namespace: cohesity-system
+  serviceAccount: cohesity
+  tokenSecret: cohesity-token
+  network: |
+    The cluster is not air-gapped. Image pulls are not limited to the
+    in-cluster registry. Cohesity still does not publish the operator
+    chart, so Argo CD does not point Helm at a chart URL.
+  catalog: |
+    Checked on sup-k8s-dkc01. ClusterApp list has no cohesity entry.
+    Velero 12.0.0 from the NKP catalog is already deployed on
+    sup-k8s-dkc01. Cohesity DataProtect deploys its own Velero when the
+    cluster is registered. Two Velero installs on one cluster conflict.
+    Resolve that before registering dev.
+  gitops: |
+    Argo CD ApplicationSet kvat-nkp-day2 syncs this directory to
+    cohesity-system on sup-k8s-dkc01, sup-k8s-tkc01, and sup-k8s-pkc01.
+    Sync stays manual. Register each cluster in Helios with the API
+    address and the bearer token from Secret cohesity-token. Do not
+    commit the token. Helios then deploys Velero and the datamover.

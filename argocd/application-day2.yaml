@@ -1,0 +1,53 @@
+# Manual sync. Day-2 registration for Cohesity on each workload cluster.
+# Dev uses the in-cluster API. Test and prod use their own API servers.
+# The catalog has no Cohesity ClusterApp and Cohesity does not publish a
+# chart. This set applies the cohesity ServiceAccount, cluster-admin
+# binding, and token Secret. Helios deploys Velero and the datamover
+# after registration. The cluster is not air-gapped.
+# repoURL and targetRevision are set from argocd/git-repo.yaml at render time.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kvat-nkp-day2
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            server: https://kubernetes.default.svc
+            cluster: sup-k8s-dkc01
+          - env: test
+            server: https://10.150.115.10:6443
+            cluster: sup-k8s-tkc01
+          - env: prod
+            server: https://10.150.110.10:6443
+            cluster: sup-k8s-pkc01
+  template:
+    metadata:
+      name: "{{cluster}}-day2"
+      labels:
+        kvat.foodcity.com/environment: "{{env}}"
+        kvat.foodcity.com/component: day2
+        kvat.foodcity.com/cluster: "{{cluster}}"
+      annotations:
+        argocd.argoproj.io/sync-wave: "3"
+    spec:
+      project: kvat-nkp
+      source:
+        repoURL: https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git
+        targetRevision: main
+        path: bases/day2/cohesity
+      destination:
+        server: "{{server}}"
+        namespace: cohesity-system
+      ignoreDifferences:
+        - group: ""
+          kind: Secret
+          name: cohesity-token
+          jsonPointers:
+            - /data
+      syncPolicy:
+        syncOptions:
+          - ApplyOutOfSyncOnly=true
+          - CreateNamespace=false
