@@ -3,8 +3,8 @@
 # This ApplicationSet runs on sup-k8s-dkc01. Dev uses the in-cluster API.
 # Test and prod use their own API servers, which need Argo CD cluster Secrets.
 # Sync wave 1 is after kvat-nkp-secrets (wave -1). Sync this set only after
-# ldap-ca and ldap-bind-secret exist on that cluster. Sync is manual:
-# Nathaniel has not confirmed the LDAPS hostname on port 636.
+# ldap-ca and ldap-bind-secret exist on that cluster. They do. Sync is
+# manual. This is the Argo CD apply of Connector foodcity-ldap.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:

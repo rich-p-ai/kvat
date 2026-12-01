@@ -1,0 +1,19 @@
+# Registers Argo CD as an OIDC client of this cluster's Dex.
+# Dex is the login Kommander and kubectl already use. Argo CD must not
+# grow a second LDAP connector. The dex controller publishes this object
+# as static client id dex-controller-kvat-argocd. That is the prefix on
+# the two clients already installed on sup-k8s-dkc01.
+# Secret kvat-argocd-oidc key client-secret is created out of band.
+# The same value is argocd-secret key oidc.foodcity.clientSecret.
+apiVersion: dex.mesosphere.io/v1alpha1
+kind: Client
+metadata:
+  name: kvat-argocd
+  namespace: kommander
+spec:
+  displayName: Argo CD
+  public: false
+  redirectURIs:
+    - https://10.150.120.11/argocd/auth/callback
+  clientSecretRef:
+    name: kvat-argocd-oidc

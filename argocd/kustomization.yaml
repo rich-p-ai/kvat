@@ -5,6 +5,8 @@ resources:
   - app-of-apps.yaml
   - applicationset-workload-clusters.yaml
   - application-identity.yaml
+  - application-dex-client.yaml
+  - application-argocd-sso.yaml
   - application-secrets.yaml
   - applicationset-ingress-certs.yaml
 labels:

@@ -1,6 +1,6 @@
 # KVAT NKP GitOps
 
-Git is the source of truth for the three running Pulaski Nutanix Kubernetes Platform clusters: `sup-k8s-dkc01` (dev), `sup-k8s-tkc01` (test), and `sup-k8s-pkc01` (prod). Argo CD renders Kustomize overlays. The GitOps instance is the Argo CD already running on `sup-k8s-dkc01` (`https://10.150.120.11/argocd`, v3.6.1). `kvat-nkp-app-of-apps` is installed there and stays manual. Test Argo CD (`https://10.150.115.12`) has no repository and no Applications. Prod Argo CD did not answer on `10.150.110.11` or `10.150.110.12`.
+Git is the source of truth for the three running Pulaski Nutanix Kubernetes Platform clusters: `sup-k8s-dkc01` (dev), `sup-k8s-tkc01` (test), and `sup-k8s-pkc01` (prod). Argo CD renders Kustomize overlays. The GitOps instance is the Argo CD already running on `sup-k8s-dkc01` (`https://10.150.120.11/argocd`, v3.6.1). `kvat-nkp-app-of-apps` is installed there and stays manual. Test Argo CD is `https://10.150.115.12` (v3.6.1, LoadBalancer, no repository and no Applications). Prod Argo CD is `https://10.150.110.12` (v3.6.1, LoadBalancer). Both use the same Dex login as the cluster they run on.
 
 Those clusters were built self-managed and air-gapped. `Build-ProdCluster.ps1` and `Build-TestCluster.ps1` record the prod and test `nkp create` inputs, including the NKP 2.19.0 air-gap bundles under `/home/administrator/nkp-image-work/nkp-v2.19.0`. `Test-DevCluster.ps1` records the dev API, gateway, MetalLB range, and bastion. The annotation `kvat.foodcity.com/nkp-target-release` is still `2.19.1` from the original scaffold. The repo does not say which of those two versions should win. Active Directory is attached after the local break-glass admin can log in. Ingress certificates come after ingress exists.
 
@@ -12,7 +12,10 @@ Those clusters were built self-managed and air-gapped. `Build-ProdCluster.ps1` a
 kustomization.yaml                 # local render of every package; Argo CD does not use it
 argocd/                            # AppProject, app-of-apps, ApplicationSets
 bases/cluster/                     # CAPI + Nutanix + NKPCluster skeleton
-bases/identity/                    # Dex LDAP connector, RBAC, break-glass contract
+bases/identity/                    # Dex LDAP connector, cluster RBAC, break-glass contract
+bases/argocd-sso/                  # Argo CD RBAC for those same AD groups
+overlays/{dev,test,prod}/dex-client/    # Dex OIDC client for that cluster's Argo CD
+overlays/{dev,test,prod}/argocd-sso/    # argocd-cm issuer URL and that cluster's kommander CA
 bases/secrets/                     # secret-name contract and Delinea seam
   backends/external-secrets/       # active backend (ExternalSecret, no secret data)
   backends/delinea-operator/       # seam note only; operator CRDs are not invented
@@ -50,13 +53,21 @@ Dev Applications use the in-cluster API, which Argo CD already has. Test and pro
 | `sup-k8s-tkc01` | `https://10.150.115.10:6443` | test workload, identity, secrets, and ingress |
 | `sup-k8s-pkc01` | `https://10.150.110.10:6443` | prod workload, identity, secrets, and ingress |
 
-Every Application and ApplicationSet is manual. None has `syncPolicy.automated`, and none has self-heal, until that is explicitly re-enabled. That includes `kvat-nkp-workload-clusters` (`sup-k8s-dkc01`, `sup-k8s-tkc01`, `sup-k8s-pkc01`), `kvat-nkp-identity`, `kvat-nkp-secrets`, `kvat-nkp-ingress-certs`, and `kvat-nkp-app-of-apps`. `prune` is omitted on the workload set, so a sync cannot delete a cluster. `CreateNamespace=false` because the workload namespaces and `external-secrets` are objects in git, and NKP creates `kommander`.
+Every Application and ApplicationSet is manual. None has `syncPolicy.automated`, and none has self-heal, until that is explicitly re-enabled. That includes `kvat-nkp-workload-clusters` (`sup-k8s-dkc01`, `sup-k8s-tkc01`, `sup-k8s-pkc01`), `kvat-nkp-identity`, `kvat-nkp-dex-client`, `kvat-nkp-argocd-sso`, `kvat-nkp-secrets`, `kvat-nkp-ingress-certs`, and `kvat-nkp-app-of-apps`. `prune` is omitted on the workload set, so a sync cannot delete a cluster. `CreateNamespace=false` because the workload namespaces and `external-secrets` are objects in git, and NKP creates `kommander`.
 
-Identity sync stays manual until Nathaniel Hale confirms the LDAPS hostname on port 636. The generated Applications are `<cluster>-identity` (`sup-k8s-dkc01-identity`, `sup-k8s-tkc01-identity`, `sup-k8s-pkc01-identity`). They carry the Dex connector. `<cluster>-secrets` carries `ClusterSecretStore` `delinea` and ExternalSecrets `ldap-bind` and `ldap-ca` (Delinea 9138, 9139, and 9140). The workload Applications are manual as well.
+Identity sync stays manual. The generated Applications are `<cluster>-identity` (`sup-k8s-dkc01-identity`, `sup-k8s-tkc01-identity`, `sup-k8s-pkc01-identity`). Argo CD applies Connector `foodcity-ldap` from those Applications. The connector is enabled. `<cluster>-secrets` carries `ClusterSecretStore` `delinea` and ExternalSecrets `ldap-bind` and `ldap-ca` (Delinea 9138, 9139, and 9140). Do not sync `<cluster>-secrets` while those ExternalSecret property names are `REPLACE_ME`. Secrets `ldap-ca` and `ldap-bind-secret` already exist on each cluster and are not in git. The workload Applications are manual as well.
 
 Sync the secrets Applications before the identity Applications. `argocd.argoproj.io/sync-wave` is `-1` on each secrets Application and `1` on each identity Application, so an app-of-apps sync creates the secrets Applications first. Inside `bases/secrets`, the `external-secrets` Namespace is wave `-2`, `ClusterSecretStore` `delinea` is wave `-1`, and ExternalSecrets `ldap-bind` and `ldap-ca` are wave `0`. The Dex connector is wave `1`. That last wave only orders objects inside the identity Application. It does not sync the secrets Application for you.
 
-External Secrets Operator (`external-secrets.io/v1` CRDs) and the Delinea `secretserver` provider must already be installed on each cluster before `<cluster>-secrets` is synced. Sync `<cluster>-identity` only after Secrets `ldap-ca` and `ldap-bind-secret` exist in namespace `kommander` on that cluster. The connector stays `spec.enabled: false`.
+External Secrets Operator (`external-secrets.io/v1` CRDs) and the Delinea `secretserver` provider must already be installed on each cluster before `<cluster>-secrets` is synced. Sync `<cluster>-identity` only after Secrets `ldap-ca` and `ldap-bind-secret` exist in namespace `kommander` on that cluster. They do. The connector is `spec.enabled: true`. Argo CD is what applies that object.
+
+Argo CD does not get its own LDAP connector. Each cluster logs in through its own Dex (`https://10.150.120.11/dex`, `https://10.150.115.11/dex`, and `https://10.150.110.11/dex`). `Client/kvat-argocd` registers that cluster's Argo CD as an OIDC client of the same Dex, and `argocd-cm` sets `oidc.config.issuer` to it. The Argo button and the cluster login are then the same Dex screen. Dev, test, and prod are all in `kvat-nkp-dex-client` and `kvat-nkp-argocd-sso`.
+
+Dex puts the group `cn` in the token. kube-oidc-proxy prefixes `oidc:` before Kubernetes RBAC, so the cluster subjects stay `oidc:Nutanix_NKP_Admins`, `oidc:Nutanix_NKP_Devs`, and `oidc:Nutanix_NKP_ReadOnly`. Argo CD reads the token directly, so `argocd-rbac-cm` maps `Nutanix_NKP_Admins` to `role:admin`, `Nutanix_NKP_Devs` to `role:dev`, and `Nutanix_NKP_ReadOnly` to `role:readonly`. The dex controller names the OIDC client `dex-controller-kvat-argocd`, the same prefix it used for the two clients already on these clusters.
+
+Secret `kvat-argocd-oidc` in `kommander` (key `client-secret`) and the same value on `argocd-secret` key `oidc.foodcity.clientSecret` are created out of band. They are not in git. Create both before syncing `<cluster>-dex-client`. Do not replace `argocd-secret`. Active Directory shows up on that shared screen only after `Connector/foodcity-ldap` is enabled.
+
+Local user `spadmin` is an Argo CD admin on dev, test, and prod (`accounts.spadmin` and `g, spadmin, role:admin`). The password is the Prism `spadmin` password. It is stored only as a bcrypt hash on `argocd-secret` key `accounts.spadmin.password`.
 
 `repoURL` and the AppProject `sourceRepos` entry are both `https://github.com/rich-p-ai/kvat.git`. `targetRevision` is `main`.
 
@@ -68,9 +79,10 @@ The ApplicationSet list generator uses `{{env}}`, `{{namespace}}`, `{{cluster}}`
 2. Confirm break-glass login. The password stays out of git. `bases/identity/break-glass-contract.yaml` records the secret name and username `breakglass`.
 3. `kvat-nkp-app-of-apps` is already installed on `sup-k8s-dkc01` and stays manual. Sync it after this destination change is on `main`. That sync updates the AppProject and creates the ApplicationSets. It does not sync the child Applications.
 4. Diff the cluster skeleton against the running clusters before syncing `sup-k8s-dkc01`. It does not auto-sync and does not self-heal. `prune` is off. Do not sync it until the skeleton matches, or the sync can change the running dev cluster. Register the test and prod cluster Secrets before syncing `sup-k8s-tkc01` and `sup-k8s-pkc01`. Those Applications cannot land on dev: the AppProject does not allow their namespaces there.
-5. On each cluster, install External Secrets Operator and the Delinea provider first. Register the Argo CD cluster Secret for that API. Then sync `<cluster>-secrets` by hand. Do not sync `<cluster>-identity` until `ldap-ca` and `ldap-bind-secret` exist. Neither ApplicationSet auto-syncs. Identity stays manual until Nathaniel Hale confirms the LDAPS hostname on port 636.
-6. Set `bases/identity/dex-ldap-connector.yaml` `spec.enabled` to `true` only after that hostname is confirmed, then sync `<cluster>-identity` by hand.
-7. Ingress addresses and API servers are already filled. Sync the ingress Applications by hand when the certificate should be issued. Every app stays manual.
+5. Register the test and prod cluster Secrets on the dev Argo CD before syncing test or prod. Secrets `ldap-ca` and `ldap-bind-secret` already exist on each cluster. Do not sync `<cluster>-secrets` until the Delinea property names replace `REPLACE_ME`. That sync can overwrite the working bind secret and CA.
+6. Sync `<cluster>-identity` by hand. That sync is Argo CD configuring LDAP: Connector `foodcity-ldap` with `spec.enabled: true`, plus the `oidc:` group bindings. LDAPS is `SUP-AP-PWVDC05.foodcity.com:636`.
+7. On each cluster, create Secret `kvat-argocd-oidc` and add `oidc.foodcity.clientSecret` to `argocd-secret` before syncing `<cluster>-dex-client` and `<cluster>-argocd-sso`. Those two ApplicationSets are manual. This does not enable the LDAP connector.
+8. Ingress addresses and API servers are already filled. Sync the ingress Applications by hand when the certificate should be issued. Every app stays manual.
 
 ## Secrets
 
@@ -82,10 +94,12 @@ No Secret values are committed. Delinea ids are references:
 | `ldap-ca` | `kommander` | 9139 and 9140 | Dex LDAPS root CA. Food City PKI, not Quantum. |
 | `prism-credentials-sup-k8s-dkc01`, `prism-credentials-sup-k8s-tkc01`, `prism-credentials-sup-k8s-pkc01` | `kvat-dev`, `kvat-test`, `kvat-prod` | `REPLACE_ME` | NutanixCluster Prism Central credentials |
 | `delinea-eso-bootstrap` | `external-secrets` | `REPLACE_ME` | ClusterSecretStore password only, key `password`, created out of band |
+| `kvat-argocd-oidc` | `kommander` | none | Dex Client `kvat-argocd`, key `client-secret`. Same value as the Argo CD key below. Dev, test, and prod. |
+| `argocd-secret` | `argocd` | none | Existing Secret. Add key `oidc.foodcity.clientSecret` only. Do not replace the Secret. |
 
 9138 is the LDAP bind account. It is not the Prism credential.
 
-`ExternalSecret` `ldap-ca` in namespace `kommander` pulls Delinea secrets 9139 and 9140 through `ClusterSecretStore` `delinea` and writes both PEMs into Secret `ldap-ca`, key `ca.crt`. `Connector` `foodcity-ldap` points `spec.ldap.rootCASecretRef.name` at that Secret. The connector stays `spec.enabled: false`. Nathaniel Hale's email on 2026-11-10 gave only the vault links, with no PEM text:
+`ExternalSecret` `ldap-ca` in namespace `kommander` pulls Delinea secrets 9139 and 9140 through `ClusterSecretStore` `delinea` and writes both PEMs into Secret `ldap-ca`, key `ca.crt`. `Connector` `foodcity-ldap` points `spec.ldap.rootCASecretRef.name` at that Secret. The connector is `spec.enabled: true`, and the identity Application is what keeps it that way. Nathaniel Hale's email on 2026-11-10 gave only the vault links, with no PEM text:
 
 - https://foodcity.delinea.app/view/vault/secrets/9139/general
 - https://foodcity.delinea.app/view/vault/secrets/9140/general
@@ -105,11 +119,13 @@ These are the shared engagement values. Cluster names, VIPs, and subnet details 
 | Prism Central `10.0.7.40:9440` | `NutanixCluster.spec.prismCentral` |
 | Prism Element cluster `NTX-Production` | both `NutanixMachineTemplate` objects, `spec.template.spec.cluster.name` |
 | LDAPS port 636 | Dex connector host suffix |
-| Domain controllers | Primary `SUP-AP-PWVDC05.foodcity.com` is Dex `spec.ldap.host` on port 636. Secondary `SUP-AP-PWVDC04.foodcity.com`. Tertiary `SUP-AP-PWVDC12` (`foodcity.com`). From Nathaniel Hale, 2026-11-10. Port 636 from the cluster subnets is still unconfirmed. |
+| Domain controllers | Primary `SUP-AP-PWVDC05.foodcity.com` (`10.1.4.118`) is Dex `spec.ldap.host` on port 636. Secondary `SUP-AP-PWVDC04.foodcity.com` (`10.1.4.116`). Tertiary `SUP-AP-PWVDC12.foodcity.com` (`10.1.4.108`). Port 636 is open from a node on dev, test, and prod. The certificate issuer is Food City Issuing CA02. |
 | Group `Nutanix_NKP_Admins` to admin | `ClusterRoleBinding` `kvat-nkp-admins`, subject `oidc:Nutanix_NKP_Admins`, role `cluster-admin` |
+| Group `Nutanix_NKP_Devs` to edit | `ClusterRoleBinding` `kvat-nkp-devs`, subject `oidc:Nutanix_NKP_Devs`, role `edit` |
 | Group `Nutanix_NKP_ReadOnly` to read-only | `ClusterRole` `kvat-nkp-readonly` and its binding, subject `oidc:Nutanix_NKP_ReadOnly` |
+| Same groups in Argo CD | `argocd-rbac-cm` maps `Nutanix_NKP_Admins` to `role:admin`, `Nutanix_NKP_Devs` to `role:dev`, and `Nutanix_NKP_ReadOnly` to `role:readonly`. No `oidc:` prefix. |
 | Group base DN as supplied | Dex `groupSearch.baseDN` |
-| AD user search base DN | `OU=Information Services,OU=Corporate Accounts,OU=Accounts,DC=foodcity,DC=com` on Dex `userSearch.baseDN`. From Nathaniel Hale, 2026-11-10. |
+| AD user search base DN | `OU=Accounts,DC=foodcity,DC=com`. Vendor Accounts and Corporate Accounts are both under this OU. The Information Services OU does not contain the vendor accounts in `Nutanix_NKP_Admins`. |
 | Delinea ids 9138, 9139, 9140 | ExternalSecret remote refs |
 | Delinea account username | `ven_richard.sawyers` on `ClusterSecretStore/delinea`. Temporary personal account, to be replaced by a Food City service account requested from Nathaniel Hale / Chris Plemmons on 2026-11-11. Password stays in `delinea-eso-bootstrap`. |
 | NKP bundles used to build test and prod | `nkp-v2.19.0` in `Build-TestCluster.ps1` and `Build-ProdCluster.ps1` |
@@ -118,7 +134,7 @@ These are the shared engagement values. Cluster names, VIPs, and subnet details 
 
 The read-only role grants get, list, and watch on a fixed set of API groups. It does not grant access to Secrets. Kommander VirtualGroup objects are not in this repo; the 2.19.1 schema was not confirmed. The `oidc:` prefix is required for Dex groups.
 
-Recorded from the running builds: Prism `insecure: true` (`--insecure` on `nkp create`, and `NutanixCluster.spec.prismCentral.insecure`), boot type `uefi` on both machine templates, Kubernetes API port 6443, kubelet and controller-manager `cloud-provider: external`, control-plane rollout `maxSurge: 1`, LDAP connector `enabled: false`. No GPU devices are declared. Pod CIDR `192.168.0.0/16` and service CIDR `10.96.0.0/12` are set on the Cluster objects. The build scripts do not pass those two CIDRs, so they are not confirmed measurements.
+Recorded from the running builds: Prism `insecure: true` (`--insecure` on `nkp create`, and `NutanixCluster.spec.prismCentral.insecure`), boot type `uefi` on both machine templates, Kubernetes API port 6443, kubelet and controller-manager `cloud-provider: external`, control-plane rollout `maxSurge: 1`, LDAP connector `enabled: true`. No GPU devices are declared. Pod CIDR `192.168.0.0/16` and service CIDR `10.96.0.0/12` are set on the Cluster objects. The build scripts do not pass those two CIDRs, so they are not confirmed measurements.
 
 ## Placeholders and open items
 
@@ -141,16 +157,19 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | Prism Central TLS trust bundle | unset; no Delinea id was given |
 | Prism credential Delinea id and field names | `REPLACE_ME` |
 | CAPX credentials JSON document | template only; confirm against the provider in NKP 2.19.1 |
-| LDAP host FQDN or VIP | `SUP-AP-PWVDC05.foodcity.com:636`. Dex takes one host, so the primary is used. Secondary `SUP-AP-PWVDC04.foodcity.com`. Tertiary `SUP-AP-PWVDC12` (`foodcity.com`). Port 636 from the cluster subnets is still unconfirmed. |
-| LDAP bind DN | `REPLACE_ME` |
-| LDAP user search base DN | `OU=Information Services,OU=Corporate Accounts,OU=Accounts,DC=foodcity,DC=com` on Dex `userSearch.baseDN`. From Nathaniel Hale, 2026-11-10. |
-| LDAP group search base DN | `OU=SECURITY_GRP,OU=Groups,OU=Accounts,OU=Accounts,DC=foodcity,DC=com` |
+| LDAP host FQDN or VIP | `SUP-AP-PWVDC05.foodcity.com:636`. Dex takes one host, so the primary is used. Secondary `SUP-AP-PWVDC04.foodcity.com`. Tertiary `SUP-AP-PWVDC12` (`foodcity.com`). Port 636 is open from a node on dev, test, and prod. |
+| LDAP bind DN | `ven_richard.sawyers@foodcity.com`. Temporary. Replace with the Delinea 9138 service account. The password is Secret `ldap-bind-secret` only. |
+| LDAP user search base DN | `OU=Accounts,DC=foodcity,DC=com` on Dex `userSearch.baseDN`. The 2026-11-10 Information Services OU does not contain the vendor accounts in `Nutanix_NKP_Admins`. |
+| LDAP group search base DN | `OU=SECURITY_GRP,OU=Groups,OU=Accounts,DC=foodcity,DC=com`. Confirmed. Groups: `Nutanix_NKP_Admins`, `Nutanix_NKP_Devs`, `Nutanix_NKP_ReadOnly`, and `Nutanix_NKP_API` under `OU=VMWare`. |
 | Delinea property names for secrets 9138, 9139, 9140 | `REPLACE_ME`. 9139 and 9140 are the Food City LDAPS PKI certs. The property that holds the PEM was not in the 2026-11-10 email. |
 | Dex CA key inside `ldap-ca` | `ca.crt`, confirm. The connector references the Secret by name only. |
 | Delinea server URL | `REPLACE_ME`. The vault UI host in the CA links is `foodcity.delinea.app`. |
 | Delinea ESO bootstrap password | Secret `delinea-eso-bootstrap` key `password`, created out of band. Username is `ven_richard.sawyers`. Secret id is still `REPLACE_ME`. |
 | Delinea operator versus External Secrets | operator under evaluation |
 | Break-glass secret name and username | `breakglass` / `breakglass` |
+| Argo CD OIDC client id | `dex-controller-kvat-argocd`. Dex controller prefix plus Client name `kvat-argocd`. |
+| Argo CD OIDC client secret | Secret `kvat-argocd-oidc` key `client-secret`, and `argocd-secret` key `oidc.foodcity.clientSecret`. Out of band. Dev, test, and prod. |
+| Prod Argo CD | `https://10.150.110.12`, v3.6.1, LoadBalancer `10.150.110.12`. Images live in the prod air-gap registry. Dex issuer `https://10.150.110.11/dex`. |
 | NKPCluster CRD, including workspace namespace | confirm on 2.19.1; today it shares `kvat-<env>` |
 | Kubeconfig secret | git says `<cluster>-kubeconfig`. Jump-host file is `/home/administrator/clusters/<cluster>.conf`. The Secret NKP created inside the cluster was not recorded. |
 | Ingress namespace, address, issuer | `kommander`, MetalLB `.11`, ClusterIssuer `kommander-ca` |
@@ -206,7 +225,14 @@ kustomize build bases/secrets/backends/delinea-operator
 kustomize build bases/ingress-certs
 kustomize build overlays
 kustomize build argocd
+kustomize build overlays/dev/dex-client
+kustomize build overlays/test/dex-client
+kustomize build overlays/dev/argocd-sso
+kustomize build overlays/test/argocd-sso
+kustomize build overlays/prod/dex-client
+kustomize build overlays/prod/argocd-sso
+kustomize build bases/argocd-sso
 kustomize build .
 ```
 
-Each command exited 0. `overlays/dev`, `overlays/test`, and `overlays/prod` differ by the environment name and the running cluster name. The root render contains no `HelmRelease`, no `stringData`, and no Secret object. The cluster-name ConfigMap in each env component is `config.kubernetes.io/local-config` and is not part of the render.
+Each command exited 0. `overlays/dev`, `overlays/test`, and `overlays/prod` differ by the environment name and the running cluster name. The dev, test, and prod SSO paths are built on their own. Each emits ConfigMap `argocd-cm` in namespace `argocd`, so they cannot sit in the root render together. The root render contains no `HelmRelease`, no `stringData`, and no Secret object. The cluster-name ConfigMap in each env component is `config.kubernetes.io/local-config` and is not part of the render.

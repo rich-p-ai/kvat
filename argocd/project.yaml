@@ -15,6 +15,10 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: argocd
+    - server: https://10.150.115.10:6443
+      namespace: argocd
+    - server: https://10.150.110.10:6443
+      namespace: argocd
     - server: https://kubernetes.default.svc
       namespace: kommander
     - server: https://kubernetes.default.svc

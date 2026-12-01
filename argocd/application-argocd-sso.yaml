@@ -1,0 +1,47 @@
+# Manual sync. Points that cluster's Argo CD at its own Dex.
+# Dev Argo CD is behind /argocd on 10.150.120.11. Test Argo CD is the
+# LoadBalancer on 10.150.115.12. Prod Argo CD is the LoadBalancer on
+# 10.150.110.12. The OIDC client secret key on argocd-secret is created
+# out of band and is not in git.
+# Sync after the dex-client Application. This does not enable the LDAP
+# connector. AD users appear once Connector foodcity-ldap is enabled.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kvat-nkp-argocd-sso
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            server: https://kubernetes.default.svc
+            cluster: sup-k8s-dkc01
+          - env: test
+            server: https://10.150.115.10:6443
+            cluster: sup-k8s-tkc01
+          - env: prod
+            server: https://10.150.110.10:6443
+            cluster: sup-k8s-pkc01
+  template:
+    metadata:
+      name: "{{cluster}}-argocd-sso"
+      labels:
+        kvat.foodcity.com/environment: "{{env}}"
+        kvat.foodcity.com/component: sso
+        kvat.foodcity.com/cluster: "{{cluster}}"
+      annotations:
+        argocd.argoproj.io/sync-wave: "2"
+    spec:
+      project: kvat-nkp
+      source:
+        repoURL: https://github.com/rich-p-ai/kvat.git
+        targetRevision: main
+        path: overlays/{{env}}/argocd-sso
+      destination:
+        server: "{{server}}"
+        namespace: argocd
+      syncPolicy:
+        syncOptions:
+          - ApplyOutOfSyncOnly=true
+          - CreateNamespace=false
