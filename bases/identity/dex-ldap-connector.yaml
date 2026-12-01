@@ -1,24 +1,26 @@
 # Kommander Dex LDAP connector for foodcity.com.
-# Created disabled. Enable only after the NKP local break-glass admin logs in.
+# This is the only directory connection. Argo CD is an OIDC client of this
+# Dex (overlays/<env>/dex-client). Do not add a second LDAP connector on Argo.
 # Nathaniel Hale's 2026-11-10 email named Primary SUP-AP-PWVDC05.foodcity.com,
 # Secondary SUP-AP-PWVDC04.foodcity.com, Tertiary SUP-AP-PWVDC12 (foodcity.com).
-# Dex takes one host, so the primary is used. Port 636 reachability from the
-# cluster subnets is still unconfirmed.
+# Dex takes one host, so the primary is used. Port 636 is open from a node
+# on dev, test, and prod to 10.1.4.118. Trust is Food City Issuing CA02,
+# stored in Secret ldap-ca. The bind password is Secret ldap-bind-secret.
+# The bind account is temporary. Replace it with Delinea 9138.
 # rootCASecretRef names Secret ldap-ca in this namespace. ExternalSecret
 # ldap-ca fills that Secret from Delinea 9139 and 9140, the Food City PKI
-# certs for LDAPS. The connector stays disabled.
+# certs for LDAPS. The connector is enabled. Secret ldap-ca and
+# Secret ldap-bind-secret are created on the cluster and are not in git.
 apiVersion: dex.mesosphere.io/v1alpha1
 kind: Connector
 metadata:
   name: foodcity-ldap
   namespace: kommander
   annotations:
-    # After the secrets Application (wave -1) has produced ldap-ca and
-    # ldap-bind-secret. This wave only orders objects inside the identity
-    # Application. The connector stays disabled.
+    # After Secret ldap-ca and Secret ldap-bind-secret exist.
     argocd.argoproj.io/sync-wave: "1"
 spec:
-  enabled: false
+  enabled: true
   type: ldap
   displayName: Food City Active Directory
   ldap:
@@ -28,26 +30,29 @@ spec:
     startTLS: false
     rootCASecretRef:
       name: ldap-ca
-    # Derived from the AD path Nathaniel Hale sent on 2026-11-11 for the
-    # read-only account in Delinea secret 9138:
-    #   foodcity.com/Accounts/Service Accounts/LDAP/NKP_LDAP
-    # That path is not a DN. The inferred DN is below and needs Nathaniel's
-    # confirmation before the connector is enabled.
-    bindDN: CN=NKP_LDAP,OU=LDAP,OU=Service Accounts,OU=Accounts,DC=foodcity,DC=com
+    # UPN. Temporary bind until Delinea secret 9138 replaces this account.
+    # Nathaniel Hale's 2026-11-11 path foodcity.com/Accounts/Service Accounts/LDAP/NKP_LDAP
+    # is not a DN. The inferred DN is
+    # CN=NKP_LDAP,OU=LDAP,OU=Service Accounts,OU=Accounts,DC=foodcity,DC=com.
+    # The clusters already bind as this UPN, and Secret ldap-bind-secret holds
+    # that password. Switch the DN only when that Secret holds the 9138 password.
+    bindDN: ven_richard.sawyers@foodcity.com
     bindSecretRef:
       name: ldap-bind-secret
     userSearch:
-      # From Nathaniel Hale, 2026-11-10, and confirmed in his 2026-11-11 reply.
-      baseDN: OU=Information Services,OU=Corporate Accounts,OU=Accounts,DC=foodcity,DC=com
+      # OU=Accounts covers Corporate Accounts and Vendor Accounts. The
+      # Information Services OU does not contain the vendor accounts that
+      # are members of Nutanix_NKP_Admins.
+      baseDN: OU=Accounts,DC=foodcity,DC=com
       filter: "(objectClass=person)"
       username: sAMAccountName
       idAttr: DN
       emailAttr: userPrincipalName
       nameAttr: cn
     groupSearch:
-      # Nathaniel Hale's 2026-11-11 reply labeled "the corrected info" and
-      # gave this group base DN, dropping the extra OU=Accounts from the
-      # 2026-11-10 value.
+      # Confirmed in the directory and in Nathaniel Hale's 2026-11-11
+      # "corrected info", which dropped the extra OU=Accounts. Subtree
+      # scope also finds Nutanix_NKP_API under OU=VMWare.
       baseDN: OU=SECURITY_GRP,OU=Groups,OU=Accounts,DC=foodcity,DC=com
       filter: "(objectClass=group)"
       nameAttr: cn

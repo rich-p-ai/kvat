@@ -64,4 +64,4 @@ kustomize build argocd
 kustomize build .
 ```
 
-Both should exit 0 and show the new URL. Every Application and ApplicationSet should still have no `syncPolicy.automated`, and the Dex connector should still be `spec.enabled: false`.
+Both should exit 0 and show the new URL. Every Application and ApplicationSet should still have no `syncPolicy.automated`. Connector `foodcity-ldap` stays `spec.enabled: true`.

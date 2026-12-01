@@ -1,0 +1,42 @@
+# Dev Argo CD is https://10.150.120.11/argocd. Its Dex is the same process
+# the cluster uses, https://10.150.120.11/dex. rootCA is the dev kommander-ca
+# from cert-manager Secret kommander-ca key ca.crt. Traefik presents that
+# CA for the Dex ingress. This ConfigMap is partial on purpose. NKP already
+# owns the resource.customizations keys. IgnoreExtraneous keeps a sync from
+# deleting them. clientSecret is read from argocd-secret. Do not put it here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-cm
+    app.kubernetes.io/part-of: argocd
+  annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
+data:
+  accounts.spadmin: apiKey, login
+  url: https://10.150.120.11/argocd
+  oidc.config: |
+    name: Food City
+    issuer: https://10.150.120.11/dex
+    clientID: dex-controller-kvat-argocd
+    clientSecret: $oidc.foodcity.clientSecret
+    enableUserInfoGroups: true
+    requestedScopes:
+      - openid
+      - profile
+      - email
+      - groups
+      - offline_access
+    rootCA: |
+      -----BEGIN CERTIFICATE-----
+      MIIBcTCCARigAwIBAgIUXk7my/nMz99slPwI0ehlsoXWQ2owCgYIKoZIzj0EAwIw
+      FzEVMBMGA1UEAxMMa29tbWFuZGVyLWNhMB4XDTI2MTExMDE2MDIxMFoXDTM2MTEw
+      NzE2MDIxMFowFzEVMBMGA1UEAxMMa29tbWFuZGVyLWNhMFkwEwYHKoZIzj0CAQYI
+      KoZIzj0DAQcDQgAEY+yvhaFRWffLc3wKz6E3j1yMlXgyx4e25dXXqyiD3UAB2N0o
+      0/Y12IqHctCrUP6R+sAJzOQLoJkkl2nsoOGWiqNCMEAwDgYDVR0PAQH/BAQDAgKk
+      MA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFIOTYIl+fA/QfleRcUfCnceEd5ZX
+      MAoGCCqGSM49BAMCA0cAMEQCIGgO8qA5LbRKLrtYuTDQSZ/8P/bydreo2lTW9DGs
+      WP6dAiBI1PDvPNNC6QqBpS/dE/QQLp14V++vMC/PsL0N+OUvug==
+      -----END CERTIFICATE-----

@@ -1,6 +1,8 @@
-# One Application per running cluster. Destination is https://kubernetes.default.svc.
-# The clusters were built self-managed (sup-k8s-dkc01, sup-k8s-tkc01, sup-k8s-pkc01).
-# Which cluster hosts Argo CD was not recorded, so the destination stays the in-cluster default.
+# One Application per running cluster. Install this ApplicationSet only on
+# sup-k8s-dkc01, where Argo CD is already running.
+# Dev is that same cluster, so its Cluster API objects use the in-cluster API.
+# Test and prod were built self-managed, so their objects go to their own APIs.
+# Register those two APIs as Argo CD cluster Secrets before syncing them.
 # Manual sync until that is explicitly re-enabled.
 # prune is omitted so a sync cannot delete a cluster.
 # repoURL and targetRevision are set from argocd/git-repo.yaml at render time.
@@ -16,12 +18,15 @@ spec:
           - env: dev
             namespace: kvat-dev
             cluster: sup-k8s-dkc01
+            server: https://kubernetes.default.svc
           - env: test
             namespace: kvat-test
             cluster: sup-k8s-tkc01
+            server: https://10.150.115.10:6443
           - env: prod
             namespace: kvat-prod
             cluster: sup-k8s-pkc01
+            server: https://10.150.110.10:6443
   template:
     metadata:
       name: "{{cluster}}"
@@ -36,7 +41,7 @@ spec:
         targetRevision: main
         path: "overlays/{{env}}"
       destination:
-        server: https://kubernetes.default.svc
+        server: "{{server}}"
         namespace: "{{namespace}}"
       syncPolicy:
         syncOptions:

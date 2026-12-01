@@ -12,7 +12,7 @@ spec:
         elements:
           - env: dev
             namespace: kommander
-            server: https://10.150.120.10:6443
+            server: https://kubernetes.default.svc
             cluster: sup-k8s-dkc01
           - env: test
             namespace: kommander

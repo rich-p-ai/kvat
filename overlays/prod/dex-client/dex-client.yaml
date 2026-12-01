@@ -1,0 +1,16 @@
+# Registers Argo CD as an OIDC client of this cluster's Dex.
+# Prod Argo CD is the LoadBalancer on 10.150.110.12 with no path prefix.
+# Dex stays on the Kommander ingress, https://10.150.110.11/dex.
+# Secret kvat-argocd-oidc is created out of band. See the dev client.
+apiVersion: dex.mesosphere.io/v1alpha1
+kind: Client
+metadata:
+  name: kvat-argocd
+  namespace: kommander
+spec:
+  displayName: Argo CD
+  public: false
+  redirectURIs:
+    - https://10.150.110.12/auth/callback
+  clientSecretRef:
+    name: kvat-argocd-oidc

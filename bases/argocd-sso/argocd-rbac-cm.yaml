@@ -1,0 +1,28 @@
+# Same Active Directory groups as the cluster. Dex puts the group cn in the
+# token. kube-oidc-proxy then prefixes oidc: for Kubernetes, which is why
+# bases/identity/rbac.yaml uses oidc:Nutanix_NKP_Admins. Argo CD reads the
+# token itself, so these lines have no prefix. policy.default is empty so an
+# account that is in neither group gets nothing. The local user spadmin is
+# the admin account. Its password is the Prism spadmin password and stays
+# in argocd-secret. The built-in admin user stays outside this policy.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-rbac-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-rbac-cm
+    app.kubernetes.io/part-of: argocd
+  annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
+data:
+  policy.default: ""
+  scopes: "[groups]"
+  policy.csv: |
+    g, spadmin, role:admin
+    g, Nutanix_NKP_Admins, role:admin
+    p, role:dev, applications, *, */*, allow
+    p, role:dev, logs, get, */*, allow
+    p, role:dev, projects, get, *, allow
+    g, Nutanix_NKP_Devs, role:dev
+    g, Nutanix_NKP_ReadOnly, role:readonly

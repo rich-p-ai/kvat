@@ -4,8 +4,8 @@
 # argocd/kustomization.yaml. Change it here only.
 #
 # The repo is moving from the personal GitHub account to Food City's (KVAT)
-# GitHub org. The target org and repo name are not known yet, so both are
-# REPLACE_ME. See MOVE.md for the cutover.
+# GitHub org. The target org and repo name are not known yet. See MOVE.md.
+# Until that cutover, Argo CD on sup-k8s-dkc01 reads this repo.
 #
 # local-config: Kustomize reads this object and drops it from the render.
 # It is never applied to a cluster.
@@ -16,5 +16,5 @@ metadata:
   annotations:
     config.kubernetes.io/local-config: "true"
 data:
-  repoURL: https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git
+  repoURL: https://github.com/rich-p-ai/kvat.git
   targetRevision: main

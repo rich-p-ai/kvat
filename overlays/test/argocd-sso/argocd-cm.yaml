@@ -1,0 +1,40 @@
+# Test Argo CD is the LoadBalancer https://10.150.115.12 with no path
+# prefix. Dex is https://10.150.115.11/dex. rootCA is the test
+# kommander-ca. It is not the dev CA. See the dev argocd-cm for the
+# secret and IgnoreExtraneous rules.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-cm
+    app.kubernetes.io/part-of: argocd
+  annotations:
+    argocd.argoproj.io/compare-options: IgnoreExtraneous
+data:
+  accounts.spadmin: apiKey, login
+  url: https://10.150.115.12
+  oidc.config: |
+    name: Food City
+    issuer: https://10.150.115.11/dex
+    clientID: dex-controller-kvat-argocd
+    clientSecret: $oidc.foodcity.clientSecret
+    enableUserInfoGroups: true
+    requestedScopes:
+      - openid
+      - profile
+      - email
+      - groups
+      - offline_access
+    rootCA: |
+      -----BEGIN CERTIFICATE-----
+      MIIBczCCARigAwIBAgIUN6m/JqK+stkALP/ghyFVkMYeEEEwCgYIKoZIzj0EAwIw
+      FzEVMBMGA1UEAxMMa29tbWFuZGVyLWNhMB4XDTI2MTExMDE3NDcyNloXDTM2MTEw
+      NzE3NDcyNlowFzEVMBMGA1UEAxMMa29tbWFuZGVyLWNhMFkwEwYHKoZIzj0CAQYI
+      KoZIzj0DAQcDQgAEup4+tVvu9tYv4JjAdqIQ59YOWJlzjGPGFwN4YIvbW0rwVgaJ
+      eND77tZzMVuA9b3JctAp6Gb0BpyvZ1Xgafp85qNCMEAwDgYDVR0PAQH/BAQDAgKk
+      MA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFLzcHppwdbK4jdSMzEFmWTU1qbdU
+      MAoGCCqGSM49BAMCA0kAMEYCIQCY1pf3Tmd/HaUG9UCijTEkHWoWD1UxHy/NNZTS
+      lniiRAIhAIwlPMLVjXpGz4jmwl3hH8tdEAfSPuLsNcgOepVJ8pgh
+      -----END CERTIFICATE-----
