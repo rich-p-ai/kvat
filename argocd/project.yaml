@@ -3,6 +3,7 @@
 # kvat-test and kvat-prod are not allowed on the in-cluster API, so a sync
 # cannot create those Cluster API objects on dev.
 # The credential for each remote server is an out-of-band cluster Secret.
+# repoURL is set from argocd/git-repo.yaml at render time.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -11,7 +12,7 @@ metadata:
 spec:
   description: KVAT Food City NKP. Git is the source of truth. Kustomize only.
   sourceRepos:
-    - https://github.com/rich-p-ai/kvat.git
+    - https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: argocd

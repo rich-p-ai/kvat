@@ -4,6 +4,7 @@
 # The LDAP connector is enabled. Delinea property names are still REPLACE_ME.
 # Do not sync the secrets Applications until those names are real.
 # Test and prod cluster Secrets are still required before those apps can sync.
+# repoURL and targetRevision are set from argocd/git-repo.yaml at render time.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -12,7 +13,7 @@ metadata:
 spec:
   project: kvat-nkp
   source:
-    repoURL: https://github.com/rich-p-ai/kvat.git
+    repoURL: https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git
     targetRevision: main
     path: argocd
   destination:

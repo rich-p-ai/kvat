@@ -1,0 +1,43 @@
+# Contract for the Argo CD repository credential. Not a Secret.
+# Food City connects Argo CD to GitHub with a GitHub App and its private key
+# (created by Josh Blevins). The private key stays in Delinea and is never
+# committed. The real Secret is created out of band in namespace argocd,
+# after the repo has moved. See MOVE.md step 5.
+#
+# local-config: Kustomize reads this object and drops it from the render.
+# It is never applied to a cluster.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-repo-creds-contract
+  annotations:
+    config.kubernetes.io/local-config: "true"
+data:
+  secretName: kvat-github-app-repo-creds
+  namespace: argocd
+  label: "argocd.argoproj.io/secret-type: repo-creds"
+  url: https://github.com/REPLACE_ME_ORG
+  githubAppID: REPLACE_ME
+  githubAppInstallationID: REPLACE_ME
+  githubAppPrivateKey: "REPLACE_ME (PEM lives in Delinea; Delinea secret id not given yet)"
+  delineaSecretId: REPLACE_ME
+  note: >-
+    repo-creds matches every repo under the org URL prefix, so the same
+    credential covers the moved repo. Use the org URL, or the full repo URL
+    from argocd/git-repo.yaml, for url. The App needs read access to Contents
+    and Metadata on that repo, and must be installed on the org.
+  shape: |
+    apiVersion: v1
+    kind: Secret
+    metadata:
+      name: kvat-github-app-repo-creds
+      namespace: argocd
+      labels:
+        argocd.argoproj.io/secret-type: repo-creds
+    stringData:
+      type: git
+      url: https://github.com/REPLACE_ME_ORG
+      githubAppID: "REPLACE_ME"
+      githubAppInstallationID: "REPLACE_ME"
+      githubAppPrivateKey: |
+        REPLACE_ME (paste from Delinea at create time; never commit)
