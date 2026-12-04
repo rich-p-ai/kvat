@@ -1,0 +1,27 @@
+# Dev Traefik only watches IngressClass kommander-traefik, and the web
+# entrypoint redirects to HTTPS. No DNS name: the page is
+# https://10.150.120.11/hello. The certificate is the Kommander default.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hello
+  namespace: kvat-hello
+  labels:
+    app.kubernetes.io/name: hello
+    app.kubernetes.io/part-of: kvat-nkp
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: kvat-hello-hello-root@kubernetescrd
+spec:
+  ingressClassName: kommander-traefik
+  rules:
+    - http:
+        paths:
+          - path: /hello
+            pathType: Prefix
+            backend:
+              service:
+                name: hello
+                port:
+                  name: http

@@ -6,24 +6,29 @@ labels:
   - includeSelectors: false
     pairs:
       kvat.foodcity.com/environment: test
+      kvat.foodcity.com/cluster: sup-k8s-tkc01
       kvat.foodcity.com/rollout: after-ingress
 patches:
   - target:
-      kind: Certificate
+      kind: ExternalSecret
       name: nkp-ingress
     patch: |-
       - op: replace
         path: /metadata/name
         value: sup-k8s-tkc01-ingress
       - op: replace
-        path: /spec/secretName
+        path: /spec/target/name
         value: sup-k8s-tkc01-ingress
       - op: replace
-        path: /metadata/namespace
-        value: kommander
-      - op: replace
-        path: /spec/issuerRef/name
-        value: kommander-ca
-      - op: replace
-        path: /spec/ipAddresses/0
+        path: /metadata/annotations/kvat.foodcity.com~1ingress-address
         value: 10.150.115.11
+      - op: replace
+        path: /metadata/annotations/kvat.foodcity.com~1required-san
+        value: IP:10.150.115.11
+  - target:
+      kind: TLSStore
+      name: default
+    patch: |-
+      - op: replace
+        path: /spec/defaultCertificate/secretName
+        value: sup-k8s-tkc01-ingress

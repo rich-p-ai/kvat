@@ -1,7 +1,9 @@
 # Dev Argo CD is https://10.150.120.11/argocd. Its Dex is the same process
 # the cluster uses, https://10.150.120.11/dex. rootCA is the dev kommander-ca
 # from cert-manager Secret kommander-ca key ca.crt. Traefik presents that
-# CA for the Dex ingress. This ConfigMap is partial on purpose. NKP already
+# CA until Application sup-k8s-dkc01-ingress-certs is synced. After that
+# sync, replace this rootCA with the Food City Issuing CA02 bundle.
+# This ConfigMap is partial on purpose. NKP already
 # owns the resource.customizations keys. IgnoreExtraneous keeps a sync from
 # deleting them. clientSecret is read from argocd-secret. Do not put it here.
 apiVersion: v1

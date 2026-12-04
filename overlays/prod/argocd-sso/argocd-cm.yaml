@@ -1,7 +1,8 @@
 # Prod Argo CD is the LoadBalancer https://10.150.110.12 with no path
 # prefix. Dex is https://10.150.110.11/dex. rootCA is the prod
-# kommander-ca. It is not the dev or test CA. See the dev argocd-cm for
-# the secret and IgnoreExtraneous rules.
+# kommander-ca. It is not the dev or test CA. After sup-k8s-pkc01-ingress-certs
+# syncs, replace this rootCA with the Food City Issuing CA02 bundle.
+# See the dev argocd-cm for the secret and IgnoreExtraneous rules.
 apiVersion: v1
 kind: ConfigMap
 metadata:

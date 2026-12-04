@@ -13,6 +13,7 @@ resources:
   - applicationset-ingress-certs.yaml
   - application-day2.yaml
   - application-day2-catalog.yaml
+  - application-hello.yaml
 labels:
   - includeSelectors: false
     pairs:

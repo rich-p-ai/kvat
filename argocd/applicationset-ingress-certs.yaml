@@ -1,5 +1,11 @@
-# Ingress is already serving on each cluster's MetalLB address.
-# Sync stays manual. Sync this set only when the certificate should be issued.
+# Replaces the kommander-ca certificate Traefik presents with the Food City
+# Issuing CA02 certificate for that cluster. Each Application renders
+# overlays/<env>/ingress: ExternalSecret <cluster>-ingress and TLSStore default.
+# Sync stays manual. Do not sync while the Delinea secret id or property
+# names are REPLACE_ME. ClusterSecretStore delinea must already be Ready.
+# After this sync, argocd-cm oidc.config.rootCA has to be the Food City CA
+# or Argo CD cannot verify Dex. Test and prod Argo CD on MetalLB .12 are a
+# different listener and are not this certificate.
 # repoURL and targetRevision are set from argocd/git-repo.yaml at render time.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
@@ -43,3 +49,4 @@ spec:
         syncOptions:
           - ApplyOutOfSyncOnly=true
           - CreateNamespace=false
+          - ServerSideApply=true

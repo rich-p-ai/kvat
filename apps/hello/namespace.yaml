@@ -1,0 +1,13 @@
+# Dev-only test namespace. It is not kvat-dev, so a sync of this app
+# cannot change the Cluster API objects for sup-k8s-dkc01.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kvat-hello
+  labels:
+    kvat.foodcity.com/environment: dev
+    kvat.foodcity.com/component: hello
+    app.kubernetes.io/name: hello
+    app.kubernetes.io/part-of: kvat-nkp
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"

@@ -1,0 +1,16 @@
+# Traefik serves this certificate for the Kommander routes on the MetalLB
+# address. The store name default is the store Traefik uses when an Ingress
+# does not name its own secret. secretName is the ExternalSecret target.
+# Apply this only after that Secret exists and its issuer is Food City
+# Issuing CA02. An empty secret here replaces the current certificate.
+apiVersion: traefik.io/v1alpha1
+kind: TLSStore
+metadata:
+  name: default
+  namespace: kommander
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    kvat.foodcity.com/rollout: apply-only-after-ingress-secret-exists
+spec:
+  defaultCertificate:
+    secretName: nkp-ingress

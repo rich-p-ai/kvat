@@ -1,17 +1,17 @@
 # Local render of every package. Argo CD does not point at this file.
 # Workload clusters, identity, secrets, and ingress certificates apply to
 # different destinations. See README.md.
+# The three ingress packages are not in this render. Each emits TLSStore
+# default in namespace kommander. Build overlays/<env>/ingress on its own.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - overlays/dev
   - overlays/test
   - overlays/prod
-  - overlays/dev/ingress
-  - overlays/test/ingress
-  - overlays/prod/ingress
   - bases/identity
   - bases/secrets
   - bases/day2/cohesity
   - bases/day2/catalog
+  - apps/hello
   - argocd

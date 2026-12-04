@@ -1,0 +1,15 @@
+# Traefik receives /hello and nginx only serves /. This sends every
+# request on that route to /.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: hello-root
+  namespace: kvat-hello
+  labels:
+    app.kubernetes.io/name: hello
+    app.kubernetes.io/part-of: kvat-nkp
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  replacePath:
+    path: /

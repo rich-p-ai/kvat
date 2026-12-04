@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello
+  namespace: kvat-hello
+  labels:
+    app.kubernetes.io/name: hello
+    app.kubernetes.io/part-of: kvat-nkp
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <title>kvat hello</title>
+    </head>
+    <body>
+      <h1>hello from sup-k8s-dkc01</h1>
+      <p>namespace kvat-hello</p>
+    </body>
+    </html>

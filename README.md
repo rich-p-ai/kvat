@@ -1,5 +1,7 @@
 # KVAT NKP GitOps
 
+`Target-Architecture-Definition.md` is the accepted target. `As-Built.md` is the recorded state of the three clusters and the items still open. Both are dated 4 December 2026.
+
 Git is the source of truth for the three running Pulaski Nutanix Kubernetes Platform clusters: `sup-k8s-dkc01` (dev), `sup-k8s-tkc01` (test), and `sup-k8s-pkc01` (prod). Argo CD renders Kustomize overlays. The GitOps instance is the Argo CD already running on `sup-k8s-dkc01` (`https://10.150.120.11/argocd`, v3.6.1). `kvat-nkp-app-of-apps` is installed there and stays manual. Test Argo CD is `https://10.150.115.12` (v3.6.1, LoadBalancer, no repository and no Applications). Prod Argo CD is `https://10.150.110.12` (v3.6.1, LoadBalancer). Both use the same Dex login as the cluster they run on.
 
 Those clusters were built self-managed and air-gapped. They are no longer air-gapped, so image pulls are not limited to the in-cluster registry. `Build-ProdCluster.ps1` and `Build-TestCluster.ps1` record the prod and test `nkp create` inputs, including the NKP 2.19.0 air-gap bundles under `/home/administrator/nkp-image-work/nkp-v2.19.0`. `Test-DevCluster.ps1` records the dev API, gateway, MetalLB range, and bastion. The annotation `kvat.foodcity.com/nkp-target-release` is still `2.19.1` from the original scaffold. The repo does not say which of those two versions should win. Active Directory is attached after the local break-glass admin can log in. Ingress certificates come after ingress exists.
@@ -22,12 +24,12 @@ bases/secrets/                     # secret-name contract and Delinea seam
   backends/external-secrets/       # active backend (ExternalSecret, no secret data)
   backends/delinea-operator/       # seam note only; operator CRDs are not invented
   contract/                        # secret names and Delinea ids
-bases/ingress-certs/               # cert-manager Certificate skeleton
+bases/ingress-certs/               # Food City ingress cert, ExternalSecret plus Traefik TLSStore
 bases/day2/cohesity/               # Cohesity day-2 slot; chart is not in the catalog
 bases/day2/catalog/                # NKP day-2 AppDeployments, same list on every cluster
 overlays/{dev,test,prod}/          # one workload cluster each
   env/                             # cluster name, namespace, per-env value sheet
-  ingress/                         # certificate for that env, synced only after ingress
+  ingress/                         # trusted ingress cert for that env, manual sync after Delinea ids are real
 ```
 
 Each overlay builds `bases/cluster` and applies `overlays/<env>/env`, a Kustomize component. The component renames the namespace to `kvat-<env>`. Kustomize does not rename Namespace objects on its own, so the component sets the namespace name explicitly. `nameSuffix` keeps `kustomizeconfig.yaml` name references aligned when `overlays/` renders all three environments together. Replacements then set the Cluster, machines, Prism credential, and kubeconfig names from the running cluster name. The copy under each `overlays/<env>/env/` has to stay identical to `bases/cluster/kustomizeconfig.yaml`, because Kustomize only loads configuration files from inside the overlay.
@@ -94,7 +96,7 @@ The ApplicationSet list generator uses `{{env}}`, `{{namespace}}`, `{{cluster}}`
 5. Secrets `ldap-ca` and `ldap-bind-secret` already exist on each cluster. Do not sync `<cluster>-secrets` until the Delinea property names replace `REPLACE_ME`. That sync can overwrite the working bind secret and CA.
 6. Sync `<cluster>-identity` by hand. That sync is Argo CD configuring LDAP: Connector `foodcity-ldap` with `spec.enabled: true`, plus the `oidc:` group bindings. LDAPS is `SUP-AP-PWVDC05.foodcity.com:636`.
 7. On each cluster, create Secret `kvat-argocd-oidc` and add `oidc.foodcity.clientSecret` to `argocd-secret` before syncing `<cluster>-dex-client` and `<cluster>-argocd-sso`. Those two ApplicationSets are manual. This does not enable the LDAP connector.
-8. Ingress addresses and API servers are already filled. Sync the ingress Applications by hand when the certificate should be issued. Every app stays manual.
+8. Ingress addresses and API servers are already filled. `<cluster>-ingress-certs` installs the Food City Issuing CA02 certificate and points Traefik TLSStore `default` at it. Sync that Application by hand only after its Delinea secret id and property names replace `REPLACE_ME`, and only after `<cluster>-secrets` has a Ready `ClusterSecretStore`. Then replace `oidc.config.rootCA` in `<cluster>-argocd-sso` with that same CA bundle. Every app stays manual.
 
 ## Secrets
 
@@ -187,7 +189,7 @@ Search the tree for `REPLACE_ME` and `TODO`.
 | Prod Argo CD | `https://10.150.110.12`, v3.6.1, LoadBalancer `10.150.110.12`. Images live in the prod air-gap registry. Dex issuer `https://10.150.110.11/dex`. |
 | NKPCluster CRD, including workspace namespace | confirm on 2.19.1; today it shares `kvat-<env>` |
 | Kubeconfig secret | git says `<cluster>-kubeconfig`. Jump-host file is `/home/administrator/clusters/<cluster>.conf`. The Secret NKP created inside the cluster was not recorded. |
-| Ingress namespace, address, issuer | `kommander`, MetalLB `.11`, ClusterIssuer `kommander-ca` |
+| Ingress namespace, address, certificate | `kommander`, MetalLB `.11`, Secret `<cluster>-ingress` from Delinea, Traefik TLSStore `default`. Issuer is Food City Issuing CA02. `kommander-ca` stays for certificates NKP still signs. |
 | Ingress Application destination API server | each cluster API on port 6443, allowed by the AppProject |
 | AD attributes (`sAMAccountName`, `userPrincipalName`, `member`) | NKP's documented AD pattern; confirm with Food City. Nested groups are not configured |
 | Boot type | `uefi` on both NutanixMachineTemplate objects |
@@ -252,4 +254,4 @@ kustomize build bases/argocd-sso
 kustomize build .
 ```
 
-Each command exited 0. `overlays/dev`, `overlays/test`, and `overlays/prod` differ by the environment name and the running cluster name. The dev, test, and prod SSO paths are built on their own. Each emits ConfigMap `argocd-cm` in namespace `argocd`, so they cannot sit in the root render together. The root render contains no `HelmRelease`, no `stringData`, and no Secret object. The cluster-name ConfigMap in each env component is `config.kubernetes.io/local-config` and is not part of the render.
+Each command exited 0. `overlays/dev`, `overlays/test`, and `overlays/prod` differ by the environment name and the running cluster name. The dev, test, and prod SSO paths are built on their own. Each emits ConfigMap `argocd-cm` in namespace `argocd`, so they cannot sit in the root render together. The ingress paths are built on their own for the same reason: each emits Traefik TLSStore `default` in namespace `kommander`. The root render contains no `HelmRelease`, no `stringData`, and no Secret object. The cluster-name ConfigMap in each env component is `config.kubernetes.io/local-config` and is not part of the render.

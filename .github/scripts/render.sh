@@ -14,6 +14,7 @@ packages=(
   bases/secrets
   bases/day2/cohesity
   bases/day2/catalog
+  apps/hello
 )
 
 for package in "${packages[@]}"; do
