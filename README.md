@@ -1,5 +1,7 @@
 # KVAT NKP GitOps
 
+What is to be delivered for KVAT Food Stores, Inc. (Food City) is in [SOW.md](SOW.md): **SOW — NKP + NAI Quick Start**, Version 0.1, 25 August 2026. That file is the engagement statement of work (purpose, scope, deliverables, out of scope, and acceptance). The rest of this README is the GitOps record for the clusters.
+
 Git is the source of truth for the three running Pulaski Nutanix Kubernetes Platform clusters: `sup-k8s-dkc01` (dev), `sup-k8s-tkc01` (test), and `sup-k8s-pkc01` (prod). Argo CD renders Kustomize overlays. The GitOps instance is the Argo CD already running on `sup-k8s-dkc01` (`https://10.150.120.11/argocd`, v3.6.1). `kvat-nkp-app-of-apps` is installed there and stays manual. Test Argo CD is `https://10.150.115.12` (v3.6.1, LoadBalancer, no repository and no Applications). Prod Argo CD is `https://10.150.110.12` (v3.6.1, LoadBalancer). Both use the same Dex login as the cluster they run on.
 
 Those clusters were built self-managed and air-gapped. `Build-ProdCluster.ps1` and `Build-TestCluster.ps1` record the prod and test `nkp create` inputs, including the NKP 2.19.0 air-gap bundles under `/home/administrator/nkp-image-work/nkp-v2.19.0`. `Test-DevCluster.ps1` records the dev API, gateway, MetalLB range, and bastion. The annotation `kvat.foodcity.com/nkp-target-release` is still `2.19.1` from the original scaffold. The repo does not say which of those two versions should win. Active Directory is attached after the local break-glass admin can log in. Ingress certificates come after ingress exists.
@@ -9,6 +11,7 @@ Those clusters were built self-managed and air-gapped. `Build-ProdCluster.ps1` a
 ## Layout
 
 ```
+SOW.md                             # engagement statement of work: what is to be delivered
 kustomization.yaml                 # local render of every package; Argo CD does not use it
 argocd/                            # AppProject, app-of-apps, ApplicationSets
   git-repo.yaml                    # the one place the Git repo URL is set (local-config)
