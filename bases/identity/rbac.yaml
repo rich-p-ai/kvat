@@ -2,9 +2,8 @@
 # kube-oidc-proxy adds that prefix. The token claim is the group cn.
 # Argo CD reads the claim with no prefix. bases/argocd-sso maps the same
 # groups: Nutanix_NKP_Admins, Nutanix_NKP_Devs, and Nutanix_NKP_ReadOnly.
-# These bindings are Kubernetes RBAC on the management cluster. Kommander
-# VirtualGroup objects are not included; their 2.19.1 schema was not confirmed.
-# Add them later if the NKP UI must show the same grants.
+# These bindings are Kubernetes RBAC for kubectl. The NKP dashboard uses
+# the VirtualGroup objects in virtualgroups.yaml for the same three groups.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:

@@ -17,7 +17,7 @@ argocd/                            # AppProject, app-of-apps, ApplicationSets
   git-repo.yaml                    # the one place the Git repo URL is set (local-config)
   repo-creds-contract.yaml         # GitHub App repo-creds shape, no secret (local-config)
 bases/cluster/                     # CAPI + Nutanix + NKPCluster skeleton
-bases/identity/                    # Dex LDAP connector, cluster RBAC, break-glass contract
+bases/identity/                    # Dex LDAP connector, cluster RBAC, Kommander VirtualGroups, break-glass contract
 bases/argocd-sso/                  # Argo CD RBAC for those same AD groups
 overlays/{dev,test,prod}/dex-client/    # Dex OIDC client for that cluster's Argo CD
 overlays/{dev,test,prod}/argocd-sso/    # argocd-cm issuer URL and that cluster's kommander CA
@@ -128,9 +128,9 @@ These are the shared engagement values. Cluster names, VIPs, and subnet details 
 | Prism Element cluster `NTX-Production` | both `NutanixMachineTemplate` objects, `spec.template.spec.cluster.name` |
 | LDAPS port 636 | Dex connector host suffix |
 | Domain controllers | Primary `SUP-AP-PWVDC05.foodcity.com` (`10.1.4.118`) is Dex `spec.ldap.host` on port 636. Secondary `SUP-AP-PWVDC04.foodcity.com` (`10.1.4.116`). Tertiary `SUP-AP-PWVDC12.foodcity.com` (`10.1.4.108`). Port 636 is open from a node on dev, test, and prod. The certificate issuer is Food City Issuing CA02. |
-| Group `Nutanix_NKP_Admins` to admin | `ClusterRoleBinding` `kvat-nkp-admins`, subject `oidc:Nutanix_NKP_Admins`, role `cluster-admin` |
-| Group `Nutanix_NKP_Devs` to edit | `ClusterRoleBinding` `kvat-nkp-devs`, subject `oidc:Nutanix_NKP_Devs`, role `edit` |
-| Group `Nutanix_NKP_ReadOnly` to read-only | `ClusterRole` `kvat-nkp-readonly` and its binding, subject `oidc:Nutanix_NKP_ReadOnly` |
+| Group `Nutanix_NKP_Admins` to admin | `ClusterRoleBinding` `kvat-nkp-admins`, subject `oidc:Nutanix_NKP_Admins`, role `cluster-admin`. Kommander `VirtualGroup` `kvat-nkp-admins` binds the same group to `cluster-admin`, `dkp-admin`, and `dkp-kommander-admin`. |
+| Group `Nutanix_NKP_Devs` to edit | `ClusterRoleBinding` `kvat-nkp-devs`, subject `oidc:Nutanix_NKP_Devs`, role `edit`. Kommander `VirtualGroup` `kvat-nkp-devs` binds the same group to `edit`, `dkp-edit`, and `dkp-kommander-edit`. |
+| Group `Nutanix_NKP_ReadOnly` to read-only | `ClusterRole` `kvat-nkp-readonly` and its binding, subject `oidc:Nutanix_NKP_ReadOnly`. Kommander `VirtualGroup` `kvat-nkp-readonly` binds the same group to `kvat-nkp-readonly`, `dkp-view`, and `dkp-kommander-view`. |
 | Same groups in Argo CD | `argocd-rbac-cm` maps `Nutanix_NKP_Admins` to `role:admin`, `Nutanix_NKP_Devs` to `role:dev`, and `Nutanix_NKP_ReadOnly` to `role:readonly`. No `oidc:` prefix. |
 | Group base DN | `OU=SECURITY_GRP,OU=Groups,OU=Accounts,DC=foodcity,DC=com` on Dex `groupSearch.baseDN`. Confirmed in the directory and in Nathaniel Hale's 2026-11-11 "corrected info". |
 | AD user search base DN | `OU=Accounts,DC=foodcity,DC=com`. Vendor Accounts and Corporate Accounts are both under this OU. The Information Services OU does not contain the vendor accounts in `Nutanix_NKP_Admins`. |
@@ -140,7 +140,7 @@ These are the shared engagement values. Cluster names, VIPs, and subnet details 
 | NKP target release still on the Cluster annotation | `2.19.1` at `kvat.foodcity.com/nkp-target-release`. Not confirmed against the 2.19.0 bundles. |
 | Prism local user on the build scripts | `spadmin`. The password is outside git. No Delinea id was given for it. |
 
-The read-only role grants get, list, and watch on a fixed set of API groups. It does not grant access to Secrets. Kommander VirtualGroup objects are not in this repo; the 2.19.1 schema was not confirmed. The `oidc:` prefix is required for Dex groups.
+The read-only role grants get, list, and watch on a fixed set of API groups. It does not grant access to Secrets. Kommander dashboard login uses the VirtualGroups in `bases/identity/virtualgroups.yaml`. Group subjects use the `oidc:` prefix.
 
 Recorded from the running builds: Prism `insecure: true` (`--insecure` on `nkp create`, and `NutanixCluster.spec.prismCentral.insecure`), boot type `uefi` on both machine templates, Kubernetes API port 6443, kubelet and controller-manager `cloud-provider: external`, control-plane rollout `maxSurge: 1`, LDAP connector `enabled: true`. No GPU devices are declared. Pod CIDR `192.168.0.0/16` and service CIDR `10.96.0.0/12` are set on the Cluster objects. The build scripts do not pass those two CIDRs, so they are not confirmed measurements.
 

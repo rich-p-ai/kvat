@@ -1,9 +1,13 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: kommander
+# Do not set namespace here. kubectl kustomize treats VirtualGroup as
+# namespaced when the CRD is absent, and stamps kommander onto a
+# cluster-scoped object. Connector and the break-glass ConfigMap already
+# set namespace: kommander.
 resources:
   - dex-ldap-connector.yaml
   - rbac.yaml
+  - virtualgroups.yaml
   - break-glass-contract.yaml
 labels:
   - includeSelectors: false
