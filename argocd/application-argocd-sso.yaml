@@ -5,6 +5,7 @@
 # out of band and is not in git.
 # Sync after the dex-client Application. This does not enable the LDAP
 # connector. AD users appear once Connector foodcity-ldap is enabled.
+# repoURL and targetRevision are set from argocd/git-repo.yaml at render time.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -35,7 +36,7 @@ spec:
     spec:
       project: kvat-nkp
       source:
-        repoURL: https://github.com/rich-p-ai/kvat.git
+        repoURL: https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git
         targetRevision: main
         path: overlays/{{env}}/argocd-sso
       destination:

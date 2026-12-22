@@ -1,6 +1,6 @@
 # NKP and NAI cluster build spec
 
-Pulaski (PLV). Written 29 Oct 2026 from the jump host, Prism Central, and the network list in `kvat/test`.
+Pulaski (PLV). Written 29 Oct 2026 from the jump host, Prism Central, and the VLAN list recorded during that inspection.
 
 This is the spec to build two clusters: an NKP management cluster, then an NKP workload cluster for Nutanix Enterprise AI. NAI requires an NKP Pro or Ultimate license, so both clusters are sized for Pro. Starting on Starter node sizes and adding Pro later will run the platform out of memory.
 
@@ -52,7 +52,7 @@ Install the NKP CLI on this host. It is not there today. The portal download is 
 
 ## Networks
 
-Use these VLANs from `kvat/test`. Node addresses come from AHV IPAM DHCP. Control-plane and load-balancer addresses are reserved static addresses and must sit outside the DHCP pool.
+Use these VLANs from the 29 Oct 2026 inspection. Node addresses come from AHV IPAM DHCP. Control-plane and load-balancer addresses are reserved static addresses and must sit outside the DHCP pool.
 
 | VLAN | Name | Prefix | Use |
 |---|---|---|---|

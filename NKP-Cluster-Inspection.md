@@ -1,6 +1,6 @@
 # NKP cluster inspection
 
-Pulaski (PLV). Inspected 29 Oct 2026 from the jump host SUP-NS-PLVUBJ01 (`10.150.101.160`). Networks are the list in `kvat/test`.
+Pulaski (PLV). Inspected 29 Oct 2026 from the jump host SUP-NS-PLVUBJ01 (`10.150.101.160`). Networks are the VLAN list recorded during that inspection.
 
 No NKP cluster is running. Nothing in the Kubernetes endpoint, platform, or k8s-prod ranges accepted the API on port 6443. The jump host has no kubeconfig. The six addresses that answered SSH are Palo Alto firewall gateways, not cluster nodes.
 
@@ -12,7 +12,7 @@ No NKP cluster is running. Nothing in the Kubernetes endpoint, platform, or k8s-
 
 The build that follows this inspection is in `NKP-NAI-Cluster-Build-Spec.md`.
 
-## Networks from kvat/test
+## Networks from the 29 Oct 2026 inspection
 
 VLAN names and prefixes are as written in the file. The probe column is what the jump host observed. Scans covered every address in the probed prefixes. Timeout was 0.4 seconds per port.
 
@@ -45,7 +45,7 @@ Ports checked:
 
 ## Hosts that answered
 
-Every SSH hit presented `OpenSSH_9.1 PKIX[13.5]`, a Palo Alto firewall interface. `.2` is the gateway address written in `kvat/test`. Do not assign `.1`, `.2`, or `.3` to VMs or to Kubernetes.
+Every SSH hit presented `OpenSSH_9.1 PKIX[13.5]`, a Palo Alto firewall interface. `.2` is the gateway address recorded for those VLANs. Do not assign `.1`, `.2`, or `.3` to VMs or to Kubernetes.
 
 | Address | Port | Role |
 |---|---|---|

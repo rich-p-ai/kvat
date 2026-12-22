@@ -1,49 +1,50 @@
 # Moving this repo to the Food City (KVAT) GitHub org
 
-This repo starts in the personal account `rich-p-ai/kvat`. It moves to a repo in Food City's GitHub org. The org and repo name are not known yet, so they are `REPLACE_ME_ORG` and `REPLACE_ME_REPO` everywhere. Argo CD reaches the new repo through a GitHub App and private key that Food City created (Josh Blevins). Nothing in this file applies anything to a cluster, and every Argo CD app stays manual sync.
+This repo started in the personal account `rich-p-ai/kvat`. Branch `copy` is the transfer snapshot for Food City's GitHub org. The org and repo name are not known yet, so they are `REPLACE_ME_ORG` and `REPLACE_ME_REPO` everywhere, including `argocd/git-repo.yaml`. Argo CD reaches the new repo through a GitHub App and private key that Food City created (Josh Blevins). Nothing in this file applies anything to a cluster, and every Argo CD app stays manual sync.
 
-## Before the move
+## What this branch already did
 
-1. Merge the open branches you want to keep into `main` on `rich-p-ai/kvat`. Anything not on `main` or a tag is left behind by option B below.
-2. Decide about the root file `test`. It holds scratch notes and a 28-character string that looks like a credential. It is in the git history, so any full-history push copies it. If that string was ever a real password or token, rotate it. If it should not reach Food City, delete the file on `main` and use a history rewrite or a fresh-history push instead of options A or B.
+1. Removed the root scratch file `test`. It held push-test notes and a 28-character string that looks like a credential. If that string was ever a real password or token, rotate it. The file is gone from this branch tip, and it is still in git history. A full-history push of `copy` still copies those older commits. Use the fresh-history push in step 2 if that string must not reach Food City.
+2. Replaced every `rich-p-ai/kvat` Git URL in the Argo CD manifests and in this cutover documentation with `REPLACE_ME_ORG/REPLACE_ME_REPO`. Do not guess the Food City org or repo name. Fill those two placeholders only after Food City confirms them.
 
 ## Cutover
 
 1. **Create the target repo.** In the Food City org, create an empty private repo `REPLACE_ME_ORG/REPLACE_ME_REPO`. No README, no license, and no `.gitignore`, so the first push has nothing to merge.
 
-2. **Push with full history.** Pick one.
+2. **Push the `copy` snapshot.** Pick one.
 
-   Option A, every branch and tag:
-
-   ```bash
-   git clone --bare https://github.com/rich-p-ai/kvat.git kvat.git
-   cd kvat.git
-   git push --mirror https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git
-   ```
-
-   `--bare` copies only branches and tags. A `--mirror` clone would also pull GitHub's read-only `refs/pull/*`, and the push would reject those.
-
-   Option B, `main` and tags only (recommended once the branches you need are merged):
+   Option A, full history of `copy` only (the credential-looking string from `test` remains in older commits):
 
    ```bash
-   git clone https://github.com/rich-p-ai/kvat.git kvat
+   git clone --branch copy --single-branch https://github.com/rich-p-ai/kvat.git kvat
    cd kvat
    git remote add kvat-org https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git
-   git push kvat-org main
-   git push kvat-org --tags
+   git push kvat-org copy:main
    ```
 
-   Then check that `git ls-remote https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git main` shows the same commit as `main` on `rich-p-ai/kvat`.
+   Option B, fresh history of the `copy` tree (recommended if `test` must not reach Food City):
+
+   ```bash
+   git clone --branch copy --single-branch https://github.com/rich-p-ai/kvat.git kvat
+   cd kvat
+   git checkout --orphan foodcity-main
+   git add -A
+   git commit -m "Import the KVAT GitOps repo for Food City."
+   git remote add kvat-org https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git
+   git push kvat-org foodcity-main:main
+   ```
+
+   Then check that `git ls-remote https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git main` shows the commit you just pushed. Do not push `rich-p-ai/kvat` `main` as-is: that branch still contains `test` and still points Argo CD at the personal repo.
 
 3. **Replace the two placeholders.** In a clone of the new repo, on a branch:
 
    ```bash
    ORG=the-real-org
    REPO=the-real-repo
-   grep -rl 'REPLACE_ME_ORG/REPLACE_ME_REPO' argocd MOVE.md README.md \
+   grep -rl 'REPLACE_ME_ORG/REPLACE_ME_REPO' argocd MOVE.md README.md GitOps-Pipeline.md \
      | xargs sed -i "s#REPLACE_ME_ORG/REPLACE_ME_REPO#${ORG}/${REPO}#g"
    grep -rl 'REPLACE_ME_ORG' argocd | xargs sed -i "s#REPLACE_ME_ORG#${ORG}#g"
-   grep -rn 'REPLACE_ME_ORG\|REPLACE_ME_REPO' argocd   # should print nothing
+   grep -rn 'REPLACE_ME_ORG\|REPLACE_ME_REPO' argocd MOVE.md README.md GitOps-Pipeline.md   # should print nothing
    kustomize build argocd | grep -n 'repoURL\|sourceRepos' -A1
    ```
 
@@ -51,11 +52,13 @@ This repo starts in the personal account `rich-p-ai/kvat`. It moves to a repo in
 
 4. **Grant write access.** In the new repo, Settings, Collaborators and teams: give `ven_richard.sawyers` the Write role (Maintain if he should manage settings). Confirm the exact GitHub username with Food City before adding it.
 
-5. **Add the Argo CD repo credential, out of band.** Install Josh's GitHub App on the org with access to this repo (Contents: read, Metadata: read). Then create the Secret by hand in namespace `argocd` on the cluster that runs Argo CD. Its shape is in `argocd/repo-creds-contract.yaml` (`type: git`, `url`, `githubAppID`, `githubAppInstallationID`, `githubAppPrivateKey`). The private key comes from Delinea at create time. Never commit it, and never put it in a ConfigMap. This step needs Argo CD to be installed, so it waits until then.
+5. **Add the Argo CD repo credential, out of band.** Install Josh's GitHub App on the org with access to this repo (Contents: read, Metadata: read). Then create the Secret by hand in namespace `argocd` on the cluster that runs Argo CD. Its shape is in `argocd/repo-creds-contract.yaml` (`type: git`, `url`, `githubAppID`, `githubAppInstallationID`, `githubAppPrivateKey`). The private key comes from Delinea at create time. Never commit it, and never put it in a ConfigMap. This step needs Argo CD to be installed, so it waits until then. Store the GitHub App ID, installation ID, and private key in Delinea; those values are still `REPLACE_ME` in the contract.
 
-6. **Set branch protection on `main`.** Require a pull request before merging, at least one approval, and no force pushes or deletion. Add required status checks only if Food City adds CI.
+6. **Point Argo CD at the new repo.** After the placeholders are real and the repo-creds Secret exists, set `kvat-nkp-app-of-apps` `spec.source.repoURL` to the Food City URL and sync that root Application by hand. Confirm every child Application and ApplicationSet shows the new URL and still has no `syncPolicy.automated`.
 
-7. **Retire the personal repo.** After the new repo is confirmed and Argo CD points at it, archive `rich-p-ai/kvat` (Settings, Archive). Do not delete it.
+7. **Set branch protection on `main`.** Require a pull request before merging, at least one approval, and no force pushes or deletion. Add required status checks only if Food City adds CI.
+
+8. **Retire the personal repo.** After the new repo is confirmed and Argo CD points at it, archive `rich-p-ai/kvat` (Settings, Archive). Do not delete it.
 
 ## Checks after the move
 

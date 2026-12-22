@@ -74,7 +74,7 @@ Secret `kvat-argocd-oidc` in `kommander` (key `client-secret`) and the same valu
 
 Local user `spadmin` is an Argo CD admin on dev, test, and prod (`accounts.spadmin` and `g, spadmin, role:admin`). The password is the Prism `spadmin` password. It is stored only as a bcrypt hash on `argocd-secret` key `accounts.spadmin.password`.
 
-`repoURL` and the AppProject `sourceRepos` entry come from one file, `argocd/git-repo.yaml`. Its value is `https://github.com/rich-p-ai/kvat.git` until the repo moves to the Food City GitHub org. The replacements in `argocd/kustomization.yaml` copy it into every Application, every ApplicationSet, and the AppProject. The literals in those files stay `REPLACE_ME_ORG/REPLACE_ME_REPO` so a hand apply is obvious; Argo CD renders the real URL. `targetRevision` is `main`, set in the same file. See `MOVE.md` for the cutover.
+`repoURL` and the AppProject `sourceRepos` entry come from one file, `argocd/git-repo.yaml`. Its value is `https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git` until Food City names the GitHub org and repo. The replacements in `argocd/kustomization.yaml` copy it into every Application, every ApplicationSet, and the AppProject. The literals in those files stay `REPLACE_ME_ORG/REPLACE_ME_REPO` so a hand apply is obvious. `targetRevision` is `main`, set in the same file. See `MOVE.md` for the cutover.
 
 Argo CD reaches the repo with a GitHub App (created by Food City). The repo-creds Secret is created out of band in namespace `argocd`, with the private key from Delinea. `argocd/repo-creds-contract.yaml` records its shape with `REPLACE_ME` values. It is `config.kubernetes.io/local-config`, so it is not rendered or applied.
 
@@ -84,7 +84,7 @@ The ApplicationSet list generator uses `{{env}}`, `{{namespace}}`, `{{cluster}}`
 
 1. The three workload clusters already exist and were built self-managed. Argo CD's host is `sup-k8s-dkc01`. There is no separate management cluster.
 2. Confirm break-glass login. The password stays out of git. `bases/identity/break-glass-contract.yaml` records the secret name and username `breakglass`.
-3. `kvat-nkp-app-of-apps` is already installed on `sup-k8s-dkc01` and stays manual. `argocd/git-repo.yaml` is `https://github.com/rich-p-ai/kvat.git` until the Food City org exists (`MOVE.md`). Syncing the root Application updates the AppProject and creates the ApplicationSets. It does not sync the child Applications.
+3. `kvat-nkp-app-of-apps` is already installed on `sup-k8s-dkc01` and stays manual. `argocd/git-repo.yaml` is `https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git` until Food City names the org and repo (`MOVE.md`). After that replacement, point the root Application at the Food City repo, then sync it. Syncing the root Application updates the AppProject and creates the ApplicationSets. It does not sync the child Applications.
 4. Diff the cluster skeleton against the running clusters before syncing `sup-k8s-dkc01`. It does not auto-sync and does not self-heal. `prune` is off. Do not sync it until the skeleton matches, or the sync can change the running dev cluster. Register the test and prod cluster Secrets before syncing `sup-k8s-tkc01` and `sup-k8s-pkc01`. Those Applications cannot land on dev: the AppProject does not allow their namespaces there.
 5. Secrets `ldap-ca` and `ldap-bind-secret` already exist on each cluster. Do not sync `<cluster>-secrets` until the Delinea property names replace `REPLACE_ME`. That sync can overwrite the working bind secret and CA.
 6. Sync `<cluster>-identity` by hand. That sync is Argo CD configuring LDAP: Connector `foodcity-ldap` with `spec.enabled: true`, plus the `oidc:` group bindings. LDAPS is `SUP-AP-PWVDC05.foodcity.com:636`.
@@ -152,7 +152,7 @@ Search the tree for `REPLACE_ME` and `TODO`.
 |---|---|
 | Argo CD installation | TODO, no HelmRelease |
 | Argo CD host | `sup-k8s-dkc01`. Dev Applications use `https://kubernetes.default.svc`. Test and prod use their API servers and still need cluster Secrets. |
-| Git repo URL | `https://github.com/rich-p-ai/kvat.git` in `argocd/git-repo.yaml` until the Food City org exists. See `MOVE.md`. |
+| Git repo URL | `https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git` in `argocd/git-repo.yaml` until Food City names the org and repo. See `MOVE.md`. |
 | Argo CD GitHub App repo credential | `githubAppID`, `githubAppInstallationID`, private key, and its Delinea id are `REPLACE_ME` in `argocd/repo-creds-contract.yaml`. Secret created out of band. |
 | Kubernetes version | `v1.36.2` on control plane and workers |
 | Control-plane replica count and worker replica count | 3 and 4 |
@@ -202,7 +202,7 @@ These are `nkp create` and AHV IPAM inputs. They are not all fields on the Clust
 | Subnet name | `k8s-dev` | `k8s-test` | `k8s-prod` |
 | VLAN | 520 | 515 | 510 |
 | Subnet UUID | not recorded | `317952a8-e156-4edf-ae9f-7071d2cbb41f` | `8dbb2a92-fc8c-48a5-9632-a47453bc3889` |
-| Subnet address | `10.150.120.2/23` in `test` | `10.150.114.0/23` | `10.150.110.0/23` |
+| Subnet address | `10.150.120.2/23` | `10.150.114.0/23` | `10.150.110.0/23` |
 | Gateway | `10.150.120.2` | `10.150.115.2` | `10.150.110.2` |
 | API VIP | `10.150.120.10` | `10.150.115.10` | `10.150.110.10` |
 | MetalLB | `10.150.120.11-10.150.120.12` | `10.150.115.11-10.150.115.12` | `10.150.110.11-10.150.110.12` |

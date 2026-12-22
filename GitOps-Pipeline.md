@@ -1,5 +1,7 @@
 # GitOps pipeline: from a file change to the cluster
 
+This is a teaching lesson for a target pipeline. The live cluster Applications in this repository stay manual sync. There is no `.github/workflows` file here, and a merge to `main` does not sync Argo CD.
+
 Use this in two sessions. Management gets the decision and the risk. Developers get the path from a folder edit to the cluster. Both sessions use the same picture.
 
 Git is the record of what belongs on the three Pulaski clusters: dev `sup-k8s-dkc01`, test `sup-k8s-tkc01`, and prod `sup-k8s-pkc01`. Argo CD on the dev cluster is the tool that places that record onto the clusters. The GitHub pipeline renders the YAML and, after a merge to `main`, tells Argo CD to sync four Applications.
@@ -90,7 +92,7 @@ It waits until each one reports phase `Succeeded` and sync `Synced`. `prune` is 
 
 When that Application syncs, Argo renders `argocd/` and applies the result onto itself. That render is the AppProject `kvat-nkp`, the ApplicationSets, and the hello Application. The ConfigMap `kvat-git-repo` is marked `local-config`, so Kustomize reads the repo URL and branch from it and drops the ConfigMap. It never becomes an object on the cluster.
 
-The repo URL and branch in that file are `https://github.com/rich-p-ai/kvat.git` and `main`. Kustomize copies them into every Application at render time. The `REPLACE_ME_ORG` strings in the Application files are the unrendered form.
+The repo URL and branch in that file are `https://github.com/REPLACE_ME_ORG/REPLACE_ME_REPO.git` and `main` until Food City names the org and repo. Kustomize copies them into every Application at render time. The same placeholders are the unrendered form in the Application files. This lesson describes a target pipeline. This repository has no `.github/workflows` file, and every live Application stays manual sync.
 
 The AppProject is the allow list. An Application in project `kvat-nkp` can use this repo, and it can write to the server and namespace pairs in `argocd/project.yaml`. `kvat-dev` may land on the dev API. `kvat-test` may land on the test API. `kvat-prod` may land on the prod API.
 
