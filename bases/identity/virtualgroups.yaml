@@ -1,0 +1,135 @@
+# Kommander dashboard access. Kubernetes ClusterRoleBindings in rbac.yaml
+# grant kubectl. The NKP UI grants access through VirtualGroup objects.
+# Dex puts the Active Directory group cn in the token. VirtualGroup group
+# subjects use the oidc: prefix, the same prefix kube-oidc-proxy applies.
+# User subjects on this platform are the email claim. These groups are
+# the Food City directory groups, not individual accounts.
+#
+# Schema confirmed on the running 2.19 clusters:
+#   VirtualGroup kommander.mesosphere.io/v1beta1
+#   VirtualGroupKommanderClusterRoleBinding workspaces.kommander.mesosphere.io/v1alpha1
+# Do not use VirtualGroupClusterRoleBinding kommander.mesosphere.io/v1beta1.
+# NKP owns that kind for its built-in groups.
+#
+# Each group gets the Kubernetes role already bound in rbac.yaml, plus the
+# matching dkp and dkp-kommander roles. NKP requires both a Kommander role
+# and an NKP role before the dashboard opens.
+apiVersion: kommander.mesosphere.io/v1beta1
+kind: VirtualGroup
+metadata:
+  name: kvat-nkp-admins
+spec:
+  subjects:
+    - apiGroup: rbac.authorization.k8s.io
+      kind: Group
+      name: oidc:Nutanix_NKP_Admins
+---
+apiVersion: workspaces.kommander.mesosphere.io/v1alpha1
+kind: VirtualGroupKommanderClusterRoleBinding
+metadata:
+  name: kvat-nkp-admins-cluster-admin
+spec:
+  clusterRoleRef:
+    name: cluster-admin
+  virtualGroupRef:
+    name: kvat-nkp-admins
+---
+apiVersion: workspaces.kommander.mesosphere.io/v1alpha1
+kind: VirtualGroupKommanderClusterRoleBinding
+metadata:
+  name: kvat-nkp-admins-dkp-admin
+spec:
+  clusterRoleRef:
+    name: dkp-admin
+  virtualGroupRef:
+    name: kvat-nkp-admins
+---
+apiVersion: workspaces.kommander.mesosphere.io/v1alpha1
+kind: VirtualGroupKommanderClusterRoleBinding
+metadata:
+  name: kvat-nkp-admins-dkp-kommander-admin
+spec:
+  clusterRoleRef:
+    name: dkp-kommander-admin
+  virtualGroupRef:
+    name: kvat-nkp-admins
+---
+apiVersion: kommander.mesosphere.io/v1beta1
+kind: VirtualGroup
+metadata:
+  name: kvat-nkp-devs
+spec:
+  subjects:
+    - apiGroup: rbac.authorization.k8s.io
+      kind: Group
+      name: oidc:Nutanix_NKP_Devs
+---
+apiVersion: workspaces.kommander.mesosphere.io/v1alpha1
+kind: VirtualGroupKommanderClusterRoleBinding
+metadata:
+  name: kvat-nkp-devs-edit
+spec:
+  clusterRoleRef:
+    name: edit
+  virtualGroupRef:
+    name: kvat-nkp-devs
+---
+apiVersion: workspaces.kommander.mesosphere.io/v1alpha1
+kind: VirtualGroupKommanderClusterRoleBinding
+metadata:
+  name: kvat-nkp-devs-dkp-edit
+spec:
+  clusterRoleRef:
+    name: dkp-edit
+  virtualGroupRef:
+    name: kvat-nkp-devs
+---
+apiVersion: workspaces.kommander.mesosphere.io/v1alpha1
+kind: VirtualGroupKommanderClusterRoleBinding
+metadata:
+  name: kvat-nkp-devs-dkp-kommander-edit
+spec:
+  clusterRoleRef:
+    name: dkp-kommander-edit
+  virtualGroupRef:
+    name: kvat-nkp-devs
+---
+apiVersion: kommander.mesosphere.io/v1beta1
+kind: VirtualGroup
+metadata:
+  name: kvat-nkp-readonly
+spec:
+  subjects:
+    - apiGroup: rbac.authorization.k8s.io
+      kind: Group
+      name: oidc:Nutanix_NKP_ReadOnly
+---
+apiVersion: workspaces.kommander.mesosphere.io/v1alpha1
+kind: VirtualGroupKommanderClusterRoleBinding
+metadata:
+  name: kvat-nkp-readonly-cluster
+spec:
+  clusterRoleRef:
+    name: kvat-nkp-readonly
+  virtualGroupRef:
+    name: kvat-nkp-readonly
+---
+apiVersion: workspaces.kommander.mesosphere.io/v1alpha1
+kind: VirtualGroupKommanderClusterRoleBinding
+metadata:
+  name: kvat-nkp-readonly-dkp-view
+spec:
+  clusterRoleRef:
+    name: dkp-view
+  virtualGroupRef:
+    name: kvat-nkp-readonly
+---
+apiVersion: workspaces.kommander.mesosphere.io/v1alpha1
+kind: VirtualGroupKommanderClusterRoleBinding
+metadata:
+  name: kvat-nkp-readonly-dkp-kommander-view
+spec:
+  clusterRoleRef:
+    name: dkp-kommander-view
+  virtualGroupRef:
+    name: kvat-nkp-readonly
