@@ -1,0 +1,45 @@
+# Module 4 incident: failed pod (ImagePullBackOff).
+# What attendees see: ImagePullBackOff.
+# Where to look: kubectl describe pod, then events.
+# Typical fix: correct the image tag or registry path.
+# The tag below is deliberately missing. Confirm the repository path is
+# otherwise valid on the approved mirror so the only fault is the tag.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fault-failed-pod
+  namespace: training-a
+  labels:
+    app: fault-failed-pod
+    kvat-lab: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fault-failed-pod
+  template:
+    metadata:
+      labels:
+        app: fault-failed-pod
+        kvat-lab: "true"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: nginxinc/nginx-unprivileged:this-tag-does-not-exist
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]

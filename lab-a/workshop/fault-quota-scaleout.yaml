@@ -1,0 +1,64 @@
+# Workshop Round 1 fault: quota exceeded on scale-out.
+# Starts at 6 replicas (600m CPU, 768Mi). With the other two Round 1
+# faults staged, the namespace is at the pod quota. Scaling this
+# Deployment further is rejected. Read the event on the ReplicaSet:
+# kubectl describe rs -n training-a
+# Typical fix: scale back within quota, or ask the consultant to change
+# the quota. Attendees cannot write a ResourceQuota.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fault-quota-scaleout
+  namespace: training-a
+  labels:
+    app: fault-quota-scaleout
+    kvat-lab: "true"
+spec:
+  replicas: 6
+  selector:
+    matchLabels:
+      app: fault-quota-scaleout
+  template:
+    metadata:
+      labels:
+        app: fault-quota-scaleout
+        kvat-lab: "true"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fault-quota-scaleout
+  namespace: training-a
+  labels:
+    app: fault-quota-scaleout
+    kvat-lab: "true"
+spec:
+  selector:
+    app: fault-quota-scaleout
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080

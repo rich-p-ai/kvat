@@ -1,0 +1,45 @@
+# Module 2 fallback: staged unhealthy pod in training-a.
+# Use this when kubectl get pods -A shows nothing unhealthy cluster-wide.
+# CrashLoopBackOff so attendees can practise logs and logs --previous.
+# Confirm the image is pullable from the approved mirror before the day.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unhealthy-demo
+  namespace: training-a
+  labels:
+    app: unhealthy-demo
+    kvat-lab: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: unhealthy-demo
+  template:
+    metadata:
+      labels:
+        app: unhealthy-demo
+        kvat-lab: "true"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          command: ["/bin/sh", "-c"]
+          args: ["echo kvat-lab crash; exit 1"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]

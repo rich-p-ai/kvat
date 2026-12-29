@@ -1,0 +1,69 @@
+# Module 4 incident: PVC pending, pod Pending.
+# Where to look: kubectl describe pvc, kubectl get sc.
+# Typical fix: correct the storage class name. Confirm the real default
+# class with kubectl get sc (Nutanix CSI often uses nutanix-volume).
+# The class name below is deliberately wrong.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fault-pvc-pending
+  namespace: training-a
+  labels:
+    app: fault-pvc-pending
+    kvat-lab: "true"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: nutanix-volume-typo
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fault-pvc-pending
+  namespace: training-a
+  labels:
+    app: fault-pvc-pending
+    kvat-lab: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fault-pvc-pending
+  template:
+    metadata:
+      labels:
+        app: fault-pvc-pending
+        kvat-lab: "true"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: data
+              mountPath: /tmp/data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: fault-pvc-pending
