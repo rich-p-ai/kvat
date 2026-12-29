@@ -1,0 +1,20 @@
+# Baseline. Consultant applies once. Attendees hold edit, which cannot
+# write a ResourceQuota. Sample pods request 100m CPU and 128Mi memory,
+# so 2 replicas fit and scaling far past 8 replicas is rejected.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: training-a-quota
+  namespace: training-a
+  labels:
+    kvat-lab: "true"
+spec:
+  hard:
+    requests.cpu: "1"
+    requests.memory: 1Gi
+    limits.cpu: "2"
+    limits.memory: 2Gi
+    pods: "8"
+    persistentvolumeclaims: "4"
+    services: "8"
+    count/deployments.apps: "8"

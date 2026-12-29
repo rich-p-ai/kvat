@@ -1,0 +1,83 @@
+# Module 4 incident: ingress down (404 or 503).
+# The Service selector does not match the pod labels, so the EndpointSlice
+# stays empty. Typical fix: set the Service selector to app: fault-ingress-down.
+# Where to look: kubectl get ingress, kubectl get endpointslice
+# -l kubernetes.io/service-name=fault-ingress-down, then the Service selector.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fault-ingress-down
+  namespace: training-a
+  labels:
+    app: fault-ingress-down
+    kvat-lab: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fault-ingress-down
+  template:
+    metadata:
+      labels:
+        app: fault-ingress-down
+        kvat-lab: "true"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fault-ingress-down
+  namespace: training-a
+  labels:
+    app: fault-ingress-down
+    kvat-lab: "true"
+spec:
+  selector:
+    app: fault-ingress-down-wrong
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: fault-ingress-down
+  namespace: training-a
+  labels:
+    app: fault-ingress-down
+    kvat-lab: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /training-a-down
+            pathType: Prefix
+            backend:
+              service:
+                name: fault-ingress-down
+                port:
+                  number: 80

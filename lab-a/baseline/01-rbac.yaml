@@ -1,0 +1,80 @@
+# Baseline RBAC for Day 1 Track A.
+# Replace every REPLACE_ME_TRAINING_GROUP with the attendee training group
+# copied from `kubectl auth whoami` on a real test login. Keep the oidc:
+# prefix when whoami shows it. Do not bind Nutanix_NKP_Devs here: that
+# group already has cluster-wide edit, and existing bindings stay unchanged.
+#
+# Attendees: edit in training-a only, plus cluster-wide view (no Secrets),
+# plus this read-only ClusterRole for cluster-scoped reads and metrics.
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kvat-training-readonly
+  labels:
+    kvat-lab: "true"
+rules:
+  - apiGroups: [""]
+    resources:
+      - nodes
+      - persistentvolumes
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources:
+      - storageclasses
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources:
+      - clusterrolebindings
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources:
+      - nodes
+      - pods
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kvat-training-view
+  labels:
+    kvat-lab: "true"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: oidc:REPLACE_ME_TRAINING_GROUP
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kvat-training-readonly
+  labels:
+    kvat-lab: "true"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kvat-training-readonly
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: oidc:REPLACE_ME_TRAINING_GROUP
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kvat-training-a-edit
+  namespace: training-a
+  labels:
+    kvat-lab: "true"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: oidc:REPLACE_ME_TRAINING_GROUP

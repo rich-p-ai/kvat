@@ -1,0 +1,52 @@
+# Workshop Round 2: planted cause found in Headlamp only.
+# The pod cannot start because it mounts a ConfigMap that does not exist
+# (CreateContainerConfigError). Command line stays off unless Headlamp is down.
+# Typical fix: create the missing ConfigMap, or remove the volume mount.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: headlamp-find
+  namespace: training-a
+  labels:
+    app: headlamp-find
+    kvat-lab: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: headlamp-find
+  template:
+    metadata:
+      labels:
+        app: headlamp-find
+        kvat-lab: "true"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: planted
+              mountPath: /etc/planted
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: planted
+          configMap:
+            name: headlamp-find-missing

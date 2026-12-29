@@ -1,0 +1,62 @@
+# Workshop Round 1 fault: Service selector matches no pods.
+# Pods are Running. The Service has no endpoints.
+# Where to look: kubectl get endpointslice
+# -l kubernetes.io/service-name=fault-service-selector
+# Typical fix: set the Service selector to app: fault-service-selector.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fault-service-selector
+  namespace: training-a
+  labels:
+    app: fault-service-selector
+    kvat-lab: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fault-service-selector
+  template:
+    metadata:
+      labels:
+        app: fault-service-selector
+        kvat-lab: "true"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fault-service-selector
+  namespace: training-a
+  labels:
+    app: fault-service-selector
+    kvat-lab: "true"
+spec:
+  selector:
+    app: does-not-match
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080

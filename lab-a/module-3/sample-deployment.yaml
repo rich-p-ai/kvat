@@ -1,0 +1,83 @@
+# Module 3 sample nginx-style workload. Deploy with 2 replicas.
+# CPU and memory requests are set because the namespace quota rejects pods
+# without them. Scale to 4, then scale too far and read the ReplicaSet event.
+# Ingress is included so the night-before curl test can reach the service.
+# Confirm image, ingress class, and that the approved mirror can pull it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample-web
+  namespace: training-a
+  labels:
+    app: sample-web
+    kvat-lab: "true"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sample-web
+  template:
+    metadata:
+      labels:
+        app: sample-web
+        kvat-lab: "true"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sample-web
+  namespace: training-a
+  labels:
+    app: sample-web
+    kvat-lab: "true"
+spec:
+  selector:
+    app: sample-web
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sample-web
+  namespace: training-a
+  labels:
+    app: sample-web
+    kvat-lab: "true"
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /training-a
+            pathType: Prefix
+            backend:
+              service:
+                name: sample-web
+                port:
+                  number: 80
